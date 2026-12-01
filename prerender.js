@@ -331,4 +331,4 @@ function prerender(html) {
   return out;
 }
 
-module.exports = { prerender, contentStamp };
+module.exports = { prerender, contentStamp, renderWork };
