@@ -105,6 +105,7 @@ window.portfolio = {
   ],
   projects: [
     {
+      id: "casparel",
       title: "Casparel",
       type: "Education platform",
       category: "Education",
@@ -122,13 +123,14 @@ window.portfolio = {
       featured: true,
     },
     {
+      id: "iter",
       title: "Iter",
       type: "Academic intelligence agent",
       category: "AI",
       year: "2026",
-      href: "https://greenyellow-eagle-758815.hostingersite.com/",
+      href: "https://itermagnum.com/",
       color: "#966dff",
-      summary: "An academic intelligence prototype for route planning, review, evidence, and memory.",
+      summary: "An academic and career planning agent for exploring opportunities, building study routes, and tracking progress.",
       why: "Planning your studies usually lives in your head or a messy note. I wanted to make it visible and inspectable.",
       role: "AI workflow design, dashboard UX, system modeling",
       result: "Turns vague academic planning into an inspectable, evidence-backed workflow.",
@@ -138,6 +140,7 @@ window.portfolio = {
       featured: true,
     },
     {
+      id: "e-donation",
       title: "E-Donation",
       type: "Mobile prototype",
       category: "Mobile",
@@ -152,8 +155,219 @@ window.portfolio = {
       image: "E-Donation-logo.png",
       imageBg: "#ffffff",
       featured: true,
+      documentation: [
+        {
+          title: "Matching support to educational needs",
+          text: "The Flutter prototype brings requests for educational support into one workflow. Students and institutions can describe a need, and donors and volunteers can find ways to contribute through donations or activities.",
+        },
+      ],
     },
-    
+    {
+      id: "noktava",
+      title: "Noktava",
+      type: "Browser audio tool",
+      category: "Tools",
+      year: "2026",
+      href: "https://devoted-darkseagreen-snake-20.hostingersite.com/",
+      color: "#f4a456",
+      summary: "An in-browser tool for encrypting messages inside audio, with a waveform editor and Turkish and English interfaces.",
+      tags: ["Web Audio", "Cryptography", "Signal processing"],
+    },
+    {
+      id: "signal",
+      title: ">_signal",
+      type: "Interactive space simulation",
+      category: "Tools",
+      year: "2026",
+      href: "https://springdev28.github.io/signal/",
+      color: "#966dff",
+      summary: "Explore the Moon and Mars in Omni-View or follow Odyssey’s mission to locate, recover, and assemble rover components.",
+      tags: ["PlayCanvas", "Orbital simulation", "Interaction design"],
+    },
+    {
+      id: "polvyr",
+      title: "Polvyr",
+      type: "Interactive navigation demo",
+      category: "Tools",
+      year: "2026",
+      href: "https://springdev28.github.io/polvyr/",
+      color: "#4de2d0",
+      summary: "A Turkish-language demo showing how space weather and route priorities can affect confidence in satellite navigation.",
+      tags: ["GNSS", "Space weather", "Data visualization"],
+    },
+    {
+      id: "carecap",
+      title: "CareCap",
+      type: "Healthcare analytics dashboard",
+      category: "Health",
+      year: "2026",
+      color: "#4de2d0",
+      summary: "A dashboard and simulated referral planner for the 10Alytics Health Track case on care capacity and elective recovery.",
+      tags: ["Python", "Data analysis", "Decision support"],
+      documentation: [
+        {
+          title: "Dataset and dashboard",
+          text: "The dashboard covers 32 countries, 212 fictional regions, and 28 quarters. Country geography and population are reference attributes. Performance, workforce, and spending are simulated.",
+          items: [
+            "The dashboard compares ICU occupancy, emergency department performance, and elective wait times across periods and country groups.",
+            "The regional strain screen combines ICU occupancy, low timely emergency care, wait times, and vacancies. Resource models were evaluated by holding out whole countries.",
+          ],
+        },
+        {
+          title: "Referral planner",
+          text: "The companion prototype uses a fictional clinic directory to explore weekly referral scheduling, pickup arrangements, and travel times.",
+        },
+      ],
+    },
+    {
+      id: "kairos",
+      title: "KairOS",
+      type: "Sales simulation",
+      category: "AI",
+      year: "2026",
+      color: "#966dff",
+      summary: "An operator-controlled simulator for comparing sales strategies and tracking fictional buyer conversations, quotes, and orders.",
+      tags: ["Simulation", "Evaluation", "Workflow design"],
+      documentation: [
+        {
+          title: "Simulation and operator console",
+          text: "KairOS brings simulated voice calls, messages, and email into a single buyer record. The console lets an operator review channel permission, quotes, inventory, and purchase confirmation.",
+          items: [
+            "The offline lab compares strategies with matched buyer populations and records the outcome of each run.",
+            "The order workflow checks buyer approval and records confirmed purchases separately from pending ones.",
+          ],
+        },
+        {
+          title: "Validation",
+          text: "The organizer’s Agent Testing Lab verified 10 of 10 open scenarios and 23 of 23 deterministic checks on the tested version. The evaluation used fictional buyers and simulated sales.",
+        },
+      ],
+    },
+    {
+      id: "phantom-os",
+      title: "Phantom OS",
+      type: "Legacy software player",
+      category: "Tools",
+      year: "2026",
+      color: "#ff75d8",
+      summary: "A browser workspace for inspecting legacy software packages and running supported DOS programs.",
+      tags: ["WebAssembly", "DOSBox", "Browser storage"],
+      documentation: [
+        {
+          title: "From package to playback",
+          text: "The workspace identifies package contents, shows candidate entry points, and opens eligible DOS programs in an experimental browser runtime. The player displays the original program’s framebuffer and supports keyboard input and guest file export.",
+        },
+        {
+          title: "Compatibility",
+          text: "The documented browser checks cover two specific DOS programs. Windows execution is disabled. The workspace can keep imported files in browser-local storage when that option is available.",
+        },
+      ],
+    },
+    {
+      id: "phaseward",
+      title: "Phaseward",
+      type: "Computational physics research",
+      category: "Research",
+      year: "2026",
+      color: "#64a8ff",
+      summary: "Local research software for modeling electron-wave transport through idealized one-dimensional semiconductor potentials.",
+      tags: ["Python", "Quantum transport", "Numerical methods"],
+      documentation: [
+        {
+          title: "Model and outputs",
+          text: "Phaseward’s qwave package computes transmission and reflection for barrier potentials and reports transmitted probability and conditional output fidelity for energy packets.",
+          items: [
+            "The model supports rectangular, Gaussian, double-barrier, and user-defined potentials.",
+            "The experiment suite records convergence checks, separate random seed sets, trial distributions, and paired confidence intervals.",
+          ],
+        },
+        {
+          title: "Benchmark result",
+          text: "The measured comparisons found no advantage for the sensitivity objective over the clean-state and Monte Carlo baselines in the tested benchmark.",
+        },
+      ],
+    },
+    {
+      id: "synotera",
+      title: "Synotera",
+      type: "Care workspace prototype",
+      category: "Health",
+      year: "2026",
+      color: "#4de2d0",
+      summary: "A local-first clinician workspace and patient companion for reviewing notes, scheduling visits, and exchanging tasks.",
+      tags: ["Flutter", "Local-first", "Document review"],
+      documentation: [
+        {
+          title: "Source-linked review",
+          text: "The workspace imports notes and documents for review. Clinicians can approve, correct, or reject each suggested label. Approved labels appear in a profile map with a link back to the source text.",
+        },
+        {
+          title: "Companion and offline sync",
+          text: "The companion receives shared appointments and tasks and sends back self-reports. The demo shows queued offline changes and a review screen for conflicting edits. It uses synthetic records and is a prototype.",
+        },
+      ],
+    },
+    {
+      id: "zerone",
+      title: "Zerone",
+      type: "Product intelligence workspace",
+      category: "Tools",
+      year: "2026",
+      href: "https://blanchedalmond-rail-703571.hostingersite.com/",
+      color: "#966dff",
+      summary: "A workspace for connecting product decisions to market evidence, experiments, financial scenarios, and roadmap milestones.",
+      tags: ["Product research", "Evidence", "Decision support"],
+      documentation: [
+        {
+          title: "Decision workflow",
+          text: "The workspace keeps product observations, source evidence, and competitor comparisons together. Teams can rank opportunities, record experiment results, track milestones, and turn that work into reports.",
+        },
+        {
+          title: "Browser demo",
+          text: "The public demo includes editable example workspaces with illustrative analytics. Changes are saved in the browser.",
+        },
+      ],
+    },
+    {
+      id: "motus",
+      title: "Motus",
+      type: "Motion comic editor",
+      category: "Tools",
+      year: "2026",
+      color: "#ff75d8",
+      summary: "A comic archive and visual editor for adding interactive motion to illustrated pages.",
+      tags: ["Comics", "Motion design", "Browser storage"],
+      documentation: [
+        {
+          title: "Creating and reading comics",
+          text: "The editor accepts drawn pages and optional image layers. Creators can apply a motion preset, set its timing and trigger, and preview the result before adding it to their bookshelf.",
+          items: [
+            "The reader offers vertical scroll, single pages, and two-page spreads, with left-to-right and right-to-left reading directions.",
+            "Drafts save in the browser. Comics can be exported for backup or imported as a separate copy. Motion respects the device’s reduced-motion setting.",
+          ],
+        },
+      ],
+    },
+    {
+      id: "nsosyal-5n1k",
+      title: "nSosyal 5N1K",
+      type: "Social discovery prototype",
+      category: "Tools",
+      year: "2026",
+      color: "#c6e968",
+      summary: "A Turkish-language prototype for discovering science, technology, and innovation projects, events, and communities.",
+      tags: ["Social discovery", "Information architecture", "Prototyping"],
+      documentation: [
+        {
+          title: "Context model",
+          text: "5N1K describes content through what, where, when, how, why, and who. Posts can carry whichever context applies, and readers can use those details to explore related topics, events, and places.",
+        },
+        {
+          title: "Discovery and publishing",
+          text: "The prototype brings a social feed and local discovery into the same experience. A separate publication area called nGazete handles sponsored visibility. Demo profiles and entries are synthetic.",
+        },
+      ],
+    },
   ],
   logProjects: [
     {
@@ -166,12 +380,11 @@ window.portfolio = {
     },
     {
       title: "Iter.ai",
-      type: "Project folder",
-      href: "https://github.com/springdev28/iter.ai",
-      status: "Source history",
+      type: "Project archive",
+      href: "work.html#project-iter",
+      status: "Project overview",
       description: "The academic intelligence agent, including planning, review, evidence, and memory experiments.",
       color: "#966dff",
-      external: true,
     },
     {
       title: "Personal Website",
@@ -185,7 +398,7 @@ window.portfolio = {
     {
       title: "E-Donation",
       type: "Project folder",
-      href: "work.html",
+      href: "work.html#project-e-donation",
       status: "Project archive",
       description: "The mobile social-impact prototype connecting educational needs with donors and volunteers.",
       color: "#ff75d8",

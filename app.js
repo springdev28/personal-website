@@ -59,17 +59,21 @@ function button(label, href) {
 
 function projectCard(project, index) {
   const m = mediaAttrs(project);
+  const detailsLabel = project.documentation?.length ? "Documentation" : "Details";
   const art = project.image
-    ? `<div class="project-art has-media${m.cls}"${m.style}><img src="${project.image}" alt="${safe(project.title)}" loading="lazy" onerror="this.parentElement.classList.add('img-failed');this.remove()"></div>`
+    ? `<div class="project-art has-media${m.cls}"${m.style}><img src="${safe(project.image)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('img-failed');this.remove()"></div>`
     : `<div class="project-art project-initial" aria-hidden="true">${safe(project.title.slice(0, 1))}</div>`;
-  return `<article class="project-card" data-index="${index}" data-category="${project.category}">
-    <div class="project-cover">${art}<span class="project-cover-title">${safe(project.title)}</span></div>
+  return `<article id="project-${safe(project.id)}" class="project-card" data-category="${safe(project.category)}">
+    <div class="project-cover" aria-hidden="true">${art}<span class="project-cover-title">${safe(project.title)}</span></div>
     <div class="project-copy">
-      <small>${project.type} · ${project.year}</small>
-      <h2>${project.title}</h2>
-      <p>${project.summary}</p>
+      <small>${safe(project.type)} · ${safe(project.year)}</small>
+      <h2>${safe(project.title)}</h2>
+      <p>${safe(project.summary)}</p>
       <div>${tags(project.tags)}</div>
-      <footer><button type="button" data-open-project="${index}">Details <span>↗</span></button>${project.href ? `<a href="${safe(project.href)}" target="_blank" rel="noopener noreferrer">Visit ↗</a>` : ""}</footer>
+      <footer>
+        <button type="button" data-open-project="${index}" aria-label="${detailsLabel} for ${safe(project.title)}">${detailsLabel}</button>
+        ${project.href ? `<a href="${safe(project.href)}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${safe(project.title)}">Visit site</a>` : ""}
+      </footer>
     </div>
   </article>`;
 }
@@ -450,9 +454,32 @@ function mediaBlock(item, title) {
 
 function openProject(index) {
   const p = data.projects[index];
-  $("#featureDialog").classList.remove("art-dialog");
-  $("#featureDialog").innerHTML = `<form method="dialog"><button aria-label="Close">×</button></form><article class="modal-card" style="--accent:${p.color}">${mediaBlock(p, p.title)}<p class="kicker">${p.type} / ${p.year}</p><h2>${p.title}</h2><p>${p.summary}</p>${p.why ? `<p class="modal-why"><span>Why I built it</span>${safe(p.why)}</p>` : ""}<dl><div><dt>Role</dt><dd>${p.role}</dd></div><div><dt>Result</dt><dd>${p.result}</dd></div></dl><div>${tags(p.tags)}</div>${p.href ? `<a class="button" href="${safe(p.href)}" target="_blank" rel="noopener noreferrer">Open project<span>↗</span></a>` : ""}</article>`;
-  $("#featureDialog").showModal();
+  const dialog = $("#featureDialog");
+  const facts = [["Role", p.role], ["Result", p.result]]
+    .filter(([, value]) => value)
+    .map(([label, value]) => `<div><dt>${label}</dt><dd>${safe(value)}</dd></div>`).join("");
+  const documentation = p.documentation?.map(({ title, text, items }) => `<section>
+    <h4>${safe(title)}</h4>
+    ${text ? `<p>${safe(text)}</p>` : ""}
+    ${items?.length ? `<ul>${items.map((item) => `<li>${safe(item)}</li>`).join("")}</ul>` : ""}
+  </section>`).join("");
+  dialog.classList.remove("art-dialog");
+  dialog.classList.add("project-dialog");
+  dialog.setAttribute("aria-labelledby", "project-dialog-title");
+  dialog.innerHTML = `
+    <form method="dialog"><button aria-label="Close project details">×</button></form>
+    <article class="modal-card" style="--accent:${p.color}">
+      ${mediaBlock(p, p.title)}
+      <p class="kicker">${safe(p.type)} / ${safe(p.year)}</p>
+      <h2 id="project-dialog-title">${safe(p.title)}</h2>
+      <p class="project-dialog-summary">${safe(p.summary)}</p>
+      ${p.why ? `<p class="modal-why"><span>Why I built it</span>${safe(p.why)}</p>` : ""}
+      ${facts ? `<dl>${facts}</dl>` : ""}
+      ${documentation ? `<div class="project-documentation"><h3>Project documentation</h3>${documentation}</div>` : ""}
+      <div>${tags(p.tags)}</div>
+      ${p.href ? `<a class="button" href="${safe(p.href)}" target="_blank" rel="noopener noreferrer">Visit site</a>` : ""}
+    </article>`;
+  dialog.showModal();
 }
 
 function openArt(albumIndex, pieceIndex) {
@@ -614,6 +641,10 @@ renderShell();
 renderPage();
 renderFooter();
 bindSearch();
+
+if (page === "work" && location.hash.startsWith("#project-")) {
+  document.getElementById(location.hash.slice(1))?.scrollIntoView();
+}
 
 if (page === "art") {
   addEventListener("hashchange", () => {

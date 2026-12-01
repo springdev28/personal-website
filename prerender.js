@@ -97,13 +97,21 @@ function renderWork(data) {
   const projects = list(data.projects)
     .map((p) => {
       const title = p.href ? link(p.href, p.title) : esc(p.title);
-      return `<article>
+      return `<article id="project-${esc(p.id)}">
         <h2>${title}</h2>
         ${meta([p.type, p.category, p.year])}
         ${p.summary ? `<p>${esc(p.summary)}</p>` : ""}
         ${p.why ? `<p><strong>Why I made it:</strong> ${esc(p.why)}</p>` : ""}
         ${p.role ? `<p><strong>My role:</strong> ${esc(p.role)}</p>` : ""}
         ${p.result ? `<p><strong>Result:</strong> ${esc(p.result)}</p>` : ""}
+        ${list(p.documentation).length ? `<div class="project-documentation">
+          <h3>Project documentation</h3>
+          ${p.documentation.map(({ title, text, items }) => `<section>
+            <h4>${esc(title)}</h4>
+            ${text ? `<p>${esc(text)}</p>` : ""}
+            ${bullets(items)}
+          </section>`).join("")}
+        </div>` : ""}
         ${bullets(p.tags)}
       </article>`;
     })
