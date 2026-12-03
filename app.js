@@ -18,11 +18,11 @@ function tags(items) {
 
 function renderShell() {
   const nav = data.pages.map(([id, label, href]) => {
-    const active = id === page || (id === "logs" && page.endsWith("-logs"));
-    return `<a class="${active ? "active" : ""}" ${active ? 'aria-current="page"' : ""} href="${href}">${label}</a>`;
+    const parent = (id === "logs" && page.endsWith("-logs")) || (id === "work" && ["project", "documentation"].includes(page));
+    return `<a class="${id === page || parent ? "active" : ""}" ${id === page ? 'aria-current="page"' : parent ? 'aria-current="location"' : ""} href="${href}">${label}</a>`;
   }).join("");
   document.querySelector("[data-shell]").innerHTML = `
-    <a class="skip-link" href="#pageRoot">Skip to content</a>
+    <a class="skip-link" href="${safe(location.pathname)}#pageRoot">Skip to content</a>
     <a class="brand" href="index.html">${identitySymbol("white", "brand-mark")}<span>Bahar Yüksel</span></a>
     <nav class="nav" id="mainNav" aria-label="Portfolio navigation">${nav}</nav>
     <div class="nav-tools"><button id="openSearch" class="search-btn" type="button" aria-label="Search portfolio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg></button><button class="menu-toggle" type="button" aria-controls="mainNav" aria-expanded="false">Menu <span>＋</span></button></div>`;
@@ -57,21 +57,21 @@ function button(label, href) {
   return `<a class="button" href="${href}">${label}<span>→</span></a>`;
 }
 
-function projectCard(project, index) {
+function projectCard(project) {
   const m = mediaAttrs(project);
-  const detailsLabel = project.documentation?.length ? "Documentation" : "Details";
+  const url = `/projects/${safe(project.id)}/`;
   const art = project.image
-    ? `<div class="project-art has-media${m.cls}"${m.style}><img src="${safe(project.image)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('img-failed');this.remove()"></div>`
-    : `<div class="project-art project-initial" aria-hidden="true">${safe(project.title.slice(0, 1))}</div>`;
+    ? `<div class="project-art has-media${m.cls}"${m.style}><img src="${safe(project.image)}" alt="" loading="lazy"></div>`
+    : `<span class="project-cover-title">${safe(project.title)}</span>`;
   return `<article id="project-${safe(project.id)}" class="project-card" data-category="${safe(project.category)}">
-    <div class="project-cover" aria-hidden="true">${art}<span class="project-cover-title">${safe(project.title)}</span></div>
+    <div class="project-cover" aria-hidden="true">${art}</div>
     <div class="project-copy">
       <small>${safe(project.type)} · ${safe(project.year)}</small>
       <h2>${safe(project.title)}</h2>
       <p>${safe(project.summary)}</p>
       <div>${tags(project.tags)}</div>
       <footer>
-        <button type="button" data-open-project="${index}" aria-label="${detailsLabel} for ${safe(project.title)}">${detailsLabel}</button>
+        <a class="project-page-link" href="${url}" aria-label="View project: ${safe(project.title)}">View project</a>
         ${project.href ? `<a href="${safe(project.href)}" target="_blank" rel="noopener noreferrer" aria-label="Visit ${safe(project.title)}">Visit site</a>` : ""}
       </footer>
     </div>
@@ -189,7 +189,10 @@ function renderHome() {
 function renderWork() {
   const cats = ["All", ...new Set(data.projects.map((p) => p.category))];
   root.innerHTML = `${hero("", "Work", "Selected software, products, and prototypes.")}
-    <div class="filters">${cats.map((cat, index) => `<button class="filter ${index === 0 ? "active" : ""}" aria-pressed="${index === 0}" data-filter="${cat}">${cat}</button>`).join("")}</div>
+    <div class="work-controls">
+      <div class="filters" role="group" aria-label="Filter projects">${cats.map((cat, index) => `<button type="button" class="filter ${index === 0 ? "active" : ""}" aria-pressed="${index === 0}" data-filter="${safe(cat)}">${safe(cat)}</button>`).join("")}</div>
+      <a class="button documentation-link" href="documentation.html">Documentation</a>
+    </div>
     <div class="project-grid wide">${data.projects.map(projectCard).join("")}</div>`;
 }
 
@@ -421,7 +424,6 @@ function bindPage() {
       });
     });
   });
-  $$("[data-open-project]").forEach((buttonEl) => buttonEl.addEventListener("click", () => openProject(Number(buttonEl.dataset.openProject))));
   $$("[data-piece]").forEach((buttonEl) => buttonEl.addEventListener("click", () => openArt(Number(buttonEl.dataset.album), Number(buttonEl.dataset.piece))));
   $$("[data-post]").forEach((el) => {
     el.addEventListener("click", () => openPost(Number(el.dataset.post)));
@@ -450,36 +452,6 @@ function mediaBlock(item, title) {
     return `<div class="modal-media${m.cls}"${m.style}><img class="zoomable" src="${imgs[0]}" alt="${safe(title)}" onerror="this.parentElement.classList.add('img-failed');this.remove()"></div>`;
   }
   return "";
-}
-
-function openProject(index) {
-  const p = data.projects[index];
-  const dialog = $("#featureDialog");
-  const facts = [["Role", p.role], ["Result", p.result]]
-    .filter(([, value]) => value)
-    .map(([label, value]) => `<div><dt>${label}</dt><dd>${safe(value)}</dd></div>`).join("");
-  const documentation = p.documentation?.map(({ title, text, items }) => `<section>
-    <h4>${safe(title)}</h4>
-    ${text ? `<p>${safe(text)}</p>` : ""}
-    ${items?.length ? `<ul>${items.map((item) => `<li>${safe(item)}</li>`).join("")}</ul>` : ""}
-  </section>`).join("");
-  dialog.classList.remove("art-dialog");
-  dialog.classList.add("project-dialog");
-  dialog.setAttribute("aria-labelledby", "project-dialog-title");
-  dialog.innerHTML = `
-    <form method="dialog"><button aria-label="Close project details">×</button></form>
-    <article class="modal-card" style="--accent:${p.color}">
-      ${mediaBlock(p, p.title)}
-      <p class="kicker">${safe(p.type)} / ${safe(p.year)}</p>
-      <h2 id="project-dialog-title">${safe(p.title)}</h2>
-      <p class="project-dialog-summary">${safe(p.summary)}</p>
-      ${p.why ? `<p class="modal-why"><span>Why I built it</span>${safe(p.why)}</p>` : ""}
-      ${facts ? `<dl>${facts}</dl>` : ""}
-      ${documentation ? `<div class="project-documentation"><h3>Project documentation</h3>${documentation}</div>` : ""}
-      <div>${tags(p.tags)}</div>
-      ${p.href ? `<a class="button" href="${safe(p.href)}" target="_blank" rel="noopener noreferrer">Visit site</a>` : ""}
-    </article>`;
-  dialog.showModal();
 }
 
 function openArt(albumIndex, pieceIndex) {
@@ -522,7 +494,8 @@ function pick(list) {
 function searchable() {
   return [
     ...data.pages.map(([id, label, href]) => ({ title: label, meta: "Page", text: id, href })),
-    ...data.projects.map((p) => ({ title: p.title, meta: p.type, text: p.summary, href: "work.html" })),
+    { title: "Documentation", meta: "Work", text: "Project documentation index", href: "documentation.html" },
+    ...data.projects.map((p) => ({ title: p.title, meta: p.type, text: p.summary, href: `/projects/${p.id}/` })),
     ...data.research.map((r) => ({ title: r.title, meta: r.area, text: r.question, href: "research.html" })),
     ...getAlbums().flatMap((al, albumIndex) => al.pieces.map((a) => ({ title: a.title, meta: a.medium, text: a.text, href: `art.html#a=${albumIndex}` }))),
     ...data.posts.map((p) => ({ title: p.title, meta: p.category, text: p.excerpt, href: "writing.html" })),
@@ -536,7 +509,7 @@ function searchResultMarkup(query = "") {
   return searchable()
     .filter((item) => `${item.title} ${item.meta} ${item.text}`.toLowerCase().includes(q))
     .slice(0, 8)
-    .map((item) => `<a href="${item.href}"><span>${item.meta}</span><strong>${item.title}</strong><p>${item.text}</p></a>`)
+    .map((item) => `<a href="${safe(item.href)}"><span>${safe(item.meta)}</span><strong>${safe(item.title)}</strong><p>${safe(item.text)}</p></a>`)
     .join("");
 }
 
@@ -638,7 +611,7 @@ document.addEventListener("click", (event) => {
 });
 
 renderShell();
-renderPage();
+if (page !== "project" && page !== "documentation") renderPage();
 renderFooter();
 bindSearch();
 

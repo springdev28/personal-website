@@ -7,10 +7,11 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const { prerender, contentStamp } = require("./prerender");
+const { prerender, contentStamp, findProject } = require("./prerender");
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
+const PROJECT_SHELL = path.join(ROOT, "project.html");
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -93,6 +94,11 @@ const server = http.createServer((req, res) => {
     if (canonicalRedirect(req, res)) return;
 
     let urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+    const projectRoute = /^\/projects\/([a-z0-9]+(?:-[a-z0-9]+)*)\/?$/.exec(urlPath);
+    const project = projectRoute ? findProject(projectRoute[1]) : undefined;
+    if (project && !urlPath.endsWith("/")) {
+      return send(res, 301, { Location: `/projects/${project.id}/` }, "");
+    }
     if (urlPath.endsWith("/")) urlPath += "index.html";
 
     const filePath = path.normalize(path.join(ROOT, urlPath));
@@ -103,8 +109,8 @@ const server = http.createServer((req, res) => {
 
     // A bare path like /work also gets tried as /work.html, so the pages work
     // with or without the extension instead of falling through to a 404.
-    const candidates = [filePath];
-    if (!path.extname(filePath)) candidates.push(filePath + ".html");
+    const candidates = project ? [PROJECT_SHELL] : [filePath, filePath + ".html"]
+      .filter((file, index) => file !== PROJECT_SHELL && (index === 0 || !path.extname(filePath)));
 
     resolveFile(candidates, (found, stat) => {
       if (!found) {
@@ -125,7 +131,7 @@ const server = http.createServer((req, res) => {
       // Unchanged files come back as a tiny 304, so this stays fast.
       // Pages also fold in content.js's stamp, since editing content.js changes
       // the HTML we send even though the .html file itself is untouched.
-      const stamp = stat.size + "-" + Math.round(stat.mtimeMs) + (isHtml ? "-" + contentStamp() : "");
+      const stamp = stat.size + "-" + Math.round(stat.mtimeMs) + (isHtml ? "-" + contentStamp() : "") + (project ? "-" + project.id : "");
       const etag = 'W/"' + stamp + '"';
       const base = { "Content-Type": TYPES[ext] || "application/octet-stream", "Cache-Control": "no-cache", "ETag": etag };
       if (req.headers["if-none-match"] === etag) {
@@ -142,7 +148,7 @@ const server = http.createServer((req, res) => {
           // goes wrong, fall back to the untouched file: a page that renders in
           // the browser beats a 500.
           try {
-            body = prerender(data);
+            body = prerender(data, project);
           } catch (e) {
             console.error("Prerender failed for " + found + ":", e.message);
             body = data;

@@ -121,6 +121,21 @@ window.portfolio = {
       imageBg: "#ffffff",
       imageScale: "88%",
       featured: true,
+      documentation: [
+        {
+          title: "Student workspace",
+          text: "Students can browse the public resource library, check a source, and save useful material to collections. Study goals, schedules, activities, and canvases connect that material to a plan and give students a place to record progress.",
+        },
+        {
+          title: "Teacher workspace",
+          text: "Teachers can organize classes, recommend or assign resources, review student work, and use notes and seating tools. The class workspace brings these actions together with the materials students use.",
+        },
+        {
+          title: "Web, mobile, and desktop",
+          text: "The web app offers the full workspace. The Expo mobile app focuses on the dashboard, classes, schedules, and resource review. The desktop app opens the web workspace in an Electron shell.",
+        },
+      ],
+      documentationLinks: [{ label: "Casparel development log", href: "/casparel-logs.html" }],
     },
     {
       id: "iter",
@@ -135,9 +150,23 @@ window.portfolio = {
       role: "AI workflow design, dashboard UX, system modeling",
       result: "Turns vague academic planning into an inspectable, evidence-backed workflow.",
       tags: ["Agent", "Planning", "Evidence"],
-      image: "iter-logo.png",
+      image: "assets/projects/iter.png",
       imageBg: "#ffffff",
       featured: true,
+      documentation: [
+        {
+          title: "From a goal to a study route",
+          text: "Iter starts by asking the student to choose a direction. It creates a small editable route with milestones the student can add, reorder, rename, or complete. The advisor can propose a calendar step for review.",
+        },
+        {
+          title: "Opportunity discovery",
+          text: "Students can explore opportunities by country and topic, review provider links and deadlines, and save relevant listings. The preparation workflow turns a selected listing into a source check, an evidence task, and a practice review.",
+        },
+        {
+          title: "Evidence and review",
+          text: "Students can connect project and portfolio evidence to their route, practice with a reviewer role, and export a point-in-time counselor brief. Opportunity guidance links to its sources so students can confirm requirements with the provider.",
+        },
+      ],
     },
     {
       id: "e-donation",
@@ -152,7 +181,7 @@ window.portfolio = {
       role: "Mobile architecture, support workflow, UI components",
       result: "Connects real educational needs with donors and volunteers through structured matching.",
       tags: ["Flutter", "Social good", "UX"],
-      image: "E-Donation-logo.png",
+      image: "assets/projects/e-donation.png",
       imageBg: "#ffffff",
       featured: true,
       documentation: [
@@ -160,18 +189,42 @@ window.portfolio = {
           title: "Matching support to educational needs",
           text: "The Flutter prototype brings requests for educational support into one workflow. Students and institutions can describe a need, and donors and volunteers can find ways to contribute through donations or activities.",
         },
+        {
+          title: "Prototype flows",
+          items: [
+            "Students and schools use separate request forms. Submitted needs appear as cards in a shared feed.",
+            "Donors can view needs, set up a donor profile, and explore the matching screen. An activities view provides a separate route for volunteering.",
+          ],
+        },
       ],
     },
     {
       id: "noktava",
-      title: "Noktava",
+      title: "noktava.",
       type: "Browser audio tool",
       category: "Tools",
       year: "2026",
       href: "https://devoted-darkseagreen-snake-20.hostingersite.com/",
       color: "#f4a456",
+      image: "assets/projects/noktava.svg",
+      imageBg: "#091411",
       summary: "An in-browser tool for encrypting messages inside audio, with a waveform editor and Turkish and English interfaces.",
       tags: ["Web Audio", "Cryptography", "Signal processing"],
+      documentation: [
+        {
+          title: "Message workflow",
+          text: "A sender imports an audio file and exports an encrypted WAV. A recipient opens that WAV in the decoder and supplies the separately shared key. Audio processing and encryption run in the browser.",
+        },
+        {
+          title: "Audio studio",
+          text: "The optional studio has a waveform and spectrogram, sample-level editing, fades, MIDI import, undo, and WAV export. The interface and guide are available in Turkish and English.",
+        },
+        {
+          title: "File handling",
+          text: "The exported WAV is the file the decoder expects. Editing, trimming, or re-encoding the recording can damage the embedded message.",
+        },
+      ],
+      documentationLinks: [{ label: "Noktava user guide", href: "https://devoted-darkseagreen-snake-20.hostingersite.com/guide" }],
     },
     {
       id: "signal",
@@ -181,8 +234,24 @@ window.portfolio = {
       year: "2026",
       href: "https://springdev28.github.io/signal/",
       color: "#966dff",
+      image: "assets/projects/signal.svg",
+      imageBg: "#071216",
       summary: "Explore the Moon and Mars in Omni-View or follow Odyssey’s mission to locate, recover, and assemble rover components.",
       tags: ["PlayCanvas", "Orbital simulation", "Interaction design"],
+      documentation: [
+        {
+          title: "Omni-View and Odyssey",
+          text: "Omni-View opens the Moon and Mars atlas for free exploration. Odyssey starts in a survey ship and uses damaged downlink records and radar bearings to guide players to missing rover parts.",
+          items: [
+            "After fixing a part’s location, land and recover it on foot. The workbench asks players to match the component, mount, and orientation.",
+            "Exploration, mission progress, and collected items are saved on the device. Keyboard, mouse, and touch controls support the orbital and surface views.",
+          ],
+        },
+        {
+          title: "Orbit and terrain model",
+          text: "The orbital overview uses NASA archive periods and eccentricities in a Keplerian model. Distances and body sizes are compressed for the interface, and terrain is artistically reconstructed.",
+        },
+      ],
     },
     {
       id: "polvyr",
@@ -192,8 +261,20 @@ window.portfolio = {
       year: "2026",
       href: "https://springdev28.github.io/polvyr/",
       color: "#4de2d0",
+      image: "assets/projects/polvyr.svg",
+      imageBg: "#081918",
       summary: "A Turkish-language demo showing how space weather and route priorities can affect confidence in satellite navigation.",
       tags: ["GNSS", "Space weather", "Data visualization"],
+      documentation: [
+        {
+          title: "Space weather scenarios",
+          text: "The Turkish-language demo lets visitors switch between three illustrative space weather conditions and watch the reliability, location error, and risk displays change.",
+        },
+        {
+          title: "Route priorities",
+          text: "Three route priorities change the schematic route. The values and routes are illustrative, and the demo runs from preset scenarios.",
+        },
+      ],
     },
     {
       id: "carecap",
@@ -202,6 +283,8 @@ window.portfolio = {
       category: "Health",
       year: "2026",
       color: "#4de2d0",
+      image: "assets/projects/carecap.svg",
+      imageBg: "#142e2c",
       summary: "A dashboard and simulated referral planner for the 10Alytics Health Track case on care capacity and elective recovery.",
       tags: ["Python", "Data analysis", "Decision support"],
       documentation: [
@@ -217,6 +300,10 @@ window.portfolio = {
           title: "Referral planner",
           text: "The companion prototype uses a fictional clinic directory to explore weekly referral scheduling, pickup arrangements, and travel times.",
         },
+        {
+          title: "Comparison method",
+          text: "Rates are weighted across regions within a country using reference population shares. Each country contributes equally to group averages. The analysis compares 2024 elective waits against each country’s 2019 baseline and reports how a half-week allowance changes the recovery count.",
+        },
       ],
     },
     {
@@ -226,6 +313,8 @@ window.portfolio = {
       category: "AI",
       year: "2026",
       color: "#966dff",
+      image: "assets/projects/kairos.svg",
+      imageBg: "#20302a",
       summary: "An operator-controlled simulator for comparing sales strategies and tracking fictional buyer conversations, quotes, and orders.",
       tags: ["Simulation", "Evaluation", "Workflow design"],
       documentation: [
@@ -250,6 +339,8 @@ window.portfolio = {
       category: "Tools",
       year: "2026",
       color: "#ff75d8",
+      image: "assets/projects/phantom-os.svg",
+      imageBg: "#101411",
       summary: "A browser workspace for inspecting legacy software packages and running supported DOS programs.",
       tags: ["WebAssembly", "DOSBox", "Browser storage"],
       documentation: [
@@ -293,7 +384,10 @@ window.portfolio = {
       type: "Care workspace prototype",
       category: "Health",
       year: "2026",
+      href: "https://speedy-cornflowerblue-wolverine-09.hostingersite.com/",
       color: "#4de2d0",
+      image: "assets/projects/synotera.svg",
+      imageBg: "#f4faf7",
       summary: "A local-first clinician workspace and patient companion for reviewing notes, scheduling visits, and exchanging tasks.",
       tags: ["Flutter", "Local-first", "Document review"],
       documentation: [
@@ -315,6 +409,8 @@ window.portfolio = {
       year: "2026",
       href: "https://blanchedalmond-rail-703571.hostingersite.com/",
       color: "#966dff",
+      image: "assets/projects/zerone.svg",
+      imageBg: "#080e0c",
       summary: "A workspace for connecting product decisions to market evidence, experiments, financial scenarios, and roadmap milestones.",
       tags: ["Product research", "Evidence", "Decision support"],
       documentation: [
@@ -335,6 +431,8 @@ window.portfolio = {
       category: "Tools",
       year: "2026",
       color: "#ff75d8",
+      image: "assets/projects/motus.svg",
+      imageBg: "#f5efff",
       summary: "A comic archive and visual editor for adding interactive motion to illustrated pages.",
       tags: ["Comics", "Motion design", "Browser storage"],
       documentation: [
@@ -346,6 +444,10 @@ window.portfolio = {
             "Drafts save in the browser. Comics can be exported for backup or imported as a separate copy. Motion respects the device’s reduced-motion setting.",
           ],
         },
+        {
+          title: "Archive and Studio",
+          text: "The simple archive has its own browser storage for drafts and saved comics. The separate Studio supports editable animation blocks and visual composition for more elaborate interactive stories.",
+        },
       ],
     },
     {
@@ -355,6 +457,8 @@ window.portfolio = {
       category: "Tools",
       year: "2026",
       color: "#c6e968",
+      image: "assets/projects/nsosyal.svg",
+      imageBg: "#edf7ff",
       summary: "A Turkish-language prototype for discovering science, technology, and innovation projects, events, and communities.",
       tags: ["Social discovery", "Information architecture", "Prototyping"],
       documentation: [
@@ -381,7 +485,7 @@ window.portfolio = {
     {
       title: "Iter.ai",
       type: "Project archive",
-      href: "work.html#project-iter",
+      href: "/projects/iter/",
       status: "Project overview",
       description: "The academic intelligence agent, including planning, review, evidence, and memory experiments.",
       color: "#966dff",
@@ -398,7 +502,7 @@ window.portfolio = {
     {
       title: "E-Donation",
       type: "Project folder",
-      href: "work.html#project-e-donation",
+      href: "/projects/e-donation/",
       status: "Project archive",
       description: "The mobile social-impact prototype connecting educational needs with donors and volunteers.",
       color: "#ff75d8",

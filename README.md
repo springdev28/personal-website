@@ -21,11 +21,11 @@ All content lives in one file: **`content.js`**. Everything below is a reference
 | `assets/internet/` | Retained legacy 3Dicons cutouts; no longer rendered | Rarely |
 | `assets/desk/*.svg` + `assets/folders/*.svg` | Retained legacy vector props and folder drawings; no longer rendered by the current interface | Rarely |
 | `assets/portrait/` | Refined three-quarter portrait, source and edit notes | When updating the portrait |\n| `assets/works/` | Exported portfolio artwork from Figma | When adding or replacing artwork |
-| `*.html` | One near-identical shell per page (`index`, `work`, `research`, `art`, `writing`, `logs`, project-log pages, `about`, `contact`) | Rarely (see [caching](#publishing)) |
+| `*.html` | Page shells, including `documentation.html` and the shared `project.html` template | Rarely (see [caching](#publishing)) |
 | `server.js` + `package.json` | Tiny static server used by the host, **do not delete** | Never |
 | `prerender.js` | Puts a plain-text copy of each page into the HTML for search engines, **do not delete** | Never |
 
-The pages are generated from `content.js` at load time, so the `.html` files usually don't need editing.
+Page content comes from `content.js`, so the `.html` files usually don't need editing. The Node server renders the project pages and documentation index before sending them to the browser.
 
 ---
 
@@ -102,11 +102,11 @@ focusPhoto: { src: "portrait.png", alt: "Name" }
 
 ### `projects`
 
-The Work page and its project-detail dialogs.
+The Work grid, individual project pages, and the documentation index.
 
 ```js
 {
-  id: "project-name",           // stable anchor at work.html#project-project-name
+  id: "project-name",           // stable URL at /projects/project-name/
   title: "Project name",
   type: "Short type",          // e.g. "Mobile app"
   category: "Category",        // powers the Work page filter buttons
@@ -114,25 +114,29 @@ The Work page and its project-detail dialogs.
   href: "https://example.com", // where "Visit site" goes (optional)
   color: "#64a8ff",            // accent color
   summary: "One sentence.",
-  why: "Why it was built.",    // shown in the Details popup (optional)
+  why: "Why it was built.",    // shown on the project page (optional)
   role: "What you did.",
   result: "The outcome.",
   tags: ["Tag", "Tag"],
   featured: true,              // retained for future curation
-  image: "project1.png",       // OPTIONAL, see Adding images
-  embed: "https://example.com", // OPTIONAL, see Adding an iframe
-  documentation: [             // OPTIONAL, displayed in the Work page reader
+  image: "assets/projects/project-name.svg", // original logo or brand mark (optional)
+  imageBg: "#ffffff",           // backing color for the logo (optional)
+  embed: "https://example.com", // playable preview on the project page (optional)
+  documentation: [             // displayed on the project page
     { title: "What it does", text: "A public excerpt.", items: ["One detail."] }
-  ]
+  ],
+  documentationLinks: [        // reviewed public guides and resources (optional)
+    { label: "User guide", href: "https://example.com/guide" }
+  ],
 }
 ```
 
-- Use a unique lowercase `id` with hyphens between words. Keep it stable so saved links keep working.
+- Use a unique lowercase `id` with hyphens between words. Keep it stable so saved links keep working. Add its `/projects/<id>/` URL to `sitemap.xml`.
 - `featured` is retained as a content flag for future curation.
 - `category` values automatically become filter buttons on the Work page.
-- `image` and `embed` are optional, see the sections below.
+- Set `image` to the project's original artwork. A card can use the project title when no logo is available.
 - Set `href` to a verified public project URL. Omit it for an on-site overview.
-- Use `documentation` for reviewed public excerpts from project docs. Each section has a `title` and can include `text` and a list of `items`. The Documentation button opens the excerpts in place. The server includes the same excerpts in the plain HTML for crawlers and visitors without JavaScript.
+- Use `documentation` for reviewed public excerpts from project docs. Each section has a `title` and can include `text` and a list of `items`. The project's Read documentation link jumps to its `#documentation` section. The Work page links to `documentation.html`, which lists all project documentation. Both pages work without JavaScript.
 
 ### `research`
 
@@ -299,7 +303,7 @@ imageBg: "#ffffff",   // panel color behind the logo (any hex color, or "#ffffff
 
 ### Previewing / zooming an image
 
-Open a project or art piece (the **Details** popup) and **click its image** to
+Open an art piece and **click its image** to
 open a full-screen preview. There you can zoom with the `+` / `−` buttons or the
 scroll wheel, drag to pan when zoomed in, and close with `×`, the `Esc` key, or a
 click outside the image. Nothing to configure, it works for every image.
@@ -309,13 +313,13 @@ click outside the image. Nothing to configure, it works for every image.
 
 ## Adding an iframe / embed (live preview)
 
-Any field named `embed` accepts a URL to embed as a live iframe. It appears inside the **Details popup** when the card is opened (works for both projects and art pieces).
+An `embed` field accepts a live iframe URL. It appears above the documentation on a project page or inside the viewer for an art piece.
 
 ```js
 embed: "https://your-live-demo.example.com"
 ```
 
-Use it to show a live demo, a CodePen/YouTube/Figma embed, a Google Slides deck, etc. Use the site's **embed URL** when a service provides one. If both `embed` and `image` are set, the embed wins in the popup.
+Use the service’s **embed URL** when available. A project can display its logo and an embed together. For art pieces, the embed takes the place of the large image in the viewer.
 
 ---
 
@@ -458,7 +462,7 @@ A blank page after an edit almost always means a missing comma, quote, or bracke
 The header, homepage accents, and Art title plate use the original six-arm identity logo. The original SVG is a CSS mask, so the exact exported geometry can use the site’s cyan, lime, pink, or white without substituting a font glyph. Its source nodes and export notes are in `assets/identity/SOURCES.md`; the browser favicon uses its original iris paths inside the square `favicon.svg`, and raster search icons use the same purple logo. The palette lives at the top of `styles.css`, with Barlow Condensed for display type, Space Grotesk for body copy, DM Mono for small metadata, and Caveat for the writing animation.
 
 - **Home:** an illustrated menu. All six panels share the same angle in every state. Hover, focus, and arrow keys select links. The small terminal types its code and has a replay button.
-- **Work:** project cards, category filters, and a reader for project details and documentation. Cards with public URLs also have a Visit site link.
+- **Work:** clickable project cards, category filters, and a link to the documentation index. Each project has a shareable page with documentation and any verified public site link.
 - **Research:** large question cards using existing areas, notes, and statuses.
 - **Art:** closed graphic folders with cropped fragments of original artwork, then an artwork grid and on-site reader. Left/Right moves between pieces, and focus stays in the reader. Multi-image pieces keep all pages in a horizontally scrollable gallery.
 - **Writing:** article cards, a handwriting reveal, and a full-text reader.
@@ -478,4 +482,4 @@ Click an artwork image to open the full-screen zoom viewer. Its close, zoom, and
 
 ### Validation after visual changes
 
-Run `node --check content.js`, `node --check app.js`, `node --check portrait.js`, and `node --check prerender.js`. Verify the desktop and phone layouts, open a folder and artwork, use Left/Right in the viewer, test project filters and search, and confirm the mobile Menu works on an interior page. Bump the cache stamp in all nine HTML shells.
+Run `node --check content.js`, `node --check app.js`, `node --check portrait.js`, and `node --check prerender.js`. Verify the desktop and phone layouts, open a folder and artwork, use Left/Right in the viewer, test project filters and search, and confirm the mobile Menu works on an interior page. Bump the cache stamp in every HTML shell.

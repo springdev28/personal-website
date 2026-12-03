@@ -1,12 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://baharyuksel.dev/</loc><lastmod>2026-10-21</lastmod><priority>1.0</priority></url>
-  <url><loc>https://baharyuksel.dev/work.html</loc><lastmod>2026-12-01</lastmod><priority>0.9</priority></url>
+  <url><loc>https://baharyuksel.dev/work.html</loc><lastmod>2026-12-03</lastmod><priority>0.9</priority></url>
   <url><loc>https://baharyuksel.dev/art.html</loc><lastmod>2026-10-21</lastmod><priority>0.8</priority></url>
   <url><loc>https://baharyuksel.dev/research.html</loc><lastmod>2026-10-21</lastmod><priority>0.7</priority></url>
   <url><loc>https://baharyuksel.dev/writing.html</loc><lastmod>2026-10-21</lastmod><priority>0.7</priority></url>
-  <url><loc>https://baharyuksel.dev/logs.html</loc><lastmod>2026-12-01</lastmod><priority>0.8</priority></url>
+  <url><loc>https://baharyuksel.dev/logs.html</loc><lastmod>2026-12-03</lastmod><priority>0.8</priority></url>
   <url><loc>https://baharyuksel.dev/casparel-logs.html</loc><lastmod>2026-10-21</lastmod><priority>0.8</priority></url>
   <url><loc>https://baharyuksel.dev/about.html</loc><lastmod>2026-10-21</lastmod><priority>0.6</priority></url>
   <url><loc>https://baharyuksel.dev/contact.html</loc><lastmod>2026-10-21</lastmod><priority>0.6</priority></url>
+  <url><loc>https://baharyuksel.dev/documentation.html</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/casparel/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/iter/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/e-donation/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/noktava/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/signal/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/polvyr/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/carecap/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/kairos/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/phantom-os/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/phaseward/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/synotera/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/zerone/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/motus/</loc><lastmod>2026-12-03</lastmod></url>
+  <url><loc>https://baharyuksel.dev/projects/nsosyal-5n1k/</loc><lastmod>2026-12-03</lastmod></url>
 </urlset>

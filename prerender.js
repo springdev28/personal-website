@@ -82,6 +82,12 @@ function link(href, label) {
   return `<a href="${esc(href)}"${external ? ' target="_blank" rel="noopener noreferrer"' : ""}>${esc(label)}</a>`;
 }
 
+const projectPath = (project) => `/projects/${project.id}/`;
+
+function findProject(id) {
+  return list(loadContent()?.projects).find((p) => p.id === id);
+}
+
 /* ---------------------------------------------------------------- pages -- */
 
 function renderHome(data) {
@@ -95,29 +101,69 @@ function renderHome(data) {
 
 function renderWork(data) {
   const projects = list(data.projects)
-    .map((p) => {
-      const title = p.href ? link(p.href, p.title) : esc(p.title);
-      return `<article id="project-${esc(p.id)}">
-        <h2>${title}</h2>
-        ${meta([p.type, p.category, p.year])}
-        ${p.summary ? `<p>${esc(p.summary)}</p>` : ""}
-        ${p.why ? `<p><strong>Why I made it:</strong> ${esc(p.why)}</p>` : ""}
-        ${p.role ? `<p><strong>My role:</strong> ${esc(p.role)}</p>` : ""}
-        ${p.result ? `<p><strong>Result:</strong> ${esc(p.result)}</p>` : ""}
-        ${list(p.documentation).length ? `<div class="project-documentation">
-          <h3>Project documentation</h3>
-          ${p.documentation.map(({ title, text, items }) => `<section>
-            <h4>${esc(title)}</h4>
-            ${text ? `<p>${esc(text)}</p>` : ""}
-            ${bullets(items)}
-          </section>`).join("")}
-        </div>` : ""}
-        ${bullets(p.tags)}
-      </article>`;
-    })
+    .map((p) => `<article id="project-${esc(p.id)}">
+      <h2>${link(projectPath(p), p.title)}</h2>
+      ${meta([p.type, p.category, p.year])}
+      <p>${esc(p.summary)}</p>
+      ${p.href ? `<p>${link(p.href, "Visit site")}</p>` : ""}
+    </article>`)
     .join("");
 
-  return `${heading("", "Work", "Selected software, products, and prototypes.")}${projects}`;
+  return `${heading("", "Work", "Selected software, products, and prototypes.")}
+    <p>${link("documentation.html", "Documentation")}</p>${projects}`;
+}
+
+function renderDocumentation(data) {
+  return `<a class="page-trail" href="work.html">Work</a>
+    <header class="docs-header"><h1>Project documentation</h1></header>
+    <ul class="docs-index">${list(data.projects).map((p) => `<li>
+      <a href="${esc(projectPath(p))}#documentation">
+        ${p.image ? `<span class="docs-index-logo" style="--logo-bg:${esc(p.imageBg || "transparent")}"><img src="${esc(p.image)}" alt="" loading="lazy"></span>` : ""}
+        <span><strong>${esc(p.title)}</strong><small>${esc(p.type)}</small></span>
+      </a>
+    </li>`).join("")}</ul>`;
+}
+
+function renderProject(p) {
+  const url = projectPath(p);
+  const facts = [["Role", p.role], ["Result", p.result]]
+    .filter(([, value]) => value)
+    .map(([label, value]) => `<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join("");
+  const sections = list(p.documentation).map(({ title, text, items }) => `<section class="project-chapter">
+    <h3>${esc(title)}</h3>
+    ${text ? `<p>${esc(text)}</p>` : ""}
+    ${bullets(items)}
+  </section>`).join("");
+  const references = list(p.documentationLinks).map(({ href, label }) => `<li>${link(href, label)}</li>`).join("");
+  return `<article class="project-page">
+    <nav class="project-trail" aria-label="Project navigation">
+      ${link("work.html", "All projects")}
+      ${link("documentation.html", "Documentation index")}
+    </nav>
+    <header class="project-page-header">
+      <div class="project-page-intro">
+        <p class="kicker">${esc(p.type)} · ${esc(p.year)}</p>
+        <h1>${esc(p.title)}</h1>
+        <p class="project-lead">${esc(p.summary)}</p>
+        <div class="project-actions">
+          <a class="button" href="${esc(url)}#documentation">Read documentation</a>
+          ${p.href ? `<a class="button project-visit" href="${esc(p.href)}" target="_blank" rel="noopener noreferrer">Visit site</a>` : ""}
+        </div>
+      </div>
+      ${p.image ? `<div class="project-page-logo" style="--logo-bg:${esc(p.imageBg || "transparent")};--logo-size:${esc(p.imageScale || "88%")}"><img src="${esc(p.image)}" alt=""></div>` : ""}
+    </header>
+    <div class="project-page-details">
+      ${p.why ? `<p>${esc(p.why)}</p>` : ""}
+      ${facts ? `<dl>${facts}</dl>` : ""}
+      ${list(p.tags).length ? `<ul class="project-tags" aria-label="Project topics">${p.tags.map((tag) => `<li class="tag">${esc(tag)}</li>`).join("")}</ul>` : ""}
+    </div>
+    ${p.embed ? `<div class="modal-embed project-preview"><iframe src="${esc(p.embed)}" title="${esc(p.title)} preview" loading="lazy" allowfullscreen></iframe></div>` : ""}
+    <section class="project-documentation" id="documentation">
+      <h2>Documentation</h2>
+      ${sections}
+      ${references ? `<ul class="project-references">${references}</ul>` : ""}
+    </section>
+  </article>`;
 }
 
 function renderResearch(data) {
@@ -264,6 +310,7 @@ function renderContact(data) {
 const PAGES = {
   home: renderHome,
   work: renderWork,
+  documentation: renderDocumentation,
   research: renderResearch,
   art: renderArt,
   writing: renderWriting,
@@ -281,7 +328,7 @@ const PAGES = {
 function renderShell(data, page) {
   const person = data.person || {};
   const nav = list(data.pages)
-    .map(([id, label, href]) => `<a class="${id === page || (id === "logs" && page.endsWith("-logs")) ? "active" : ""}" href="${esc(href)}">${esc(label)}</a>`)
+    .map(([id, label, href]) => `<a class="${id === page || (id === "logs" && page.endsWith("-logs")) || (id === "work" && ["project", "documentation"].includes(page)) ? "active" : ""}" href="${esc(href)}">${esc(label)}</a>`)
     .join("");
   return `<a class="brand" href="index.html"><span class="identity-symbol brand-mark" aria-hidden="true"><img src="assets/identity/asterisk-${page === "home" ? "ink" : "white"}.svg" alt=""></span><b>${esc(person.name)}<small>Code · Design · Art</small></b></a>
     <nav class="nav prerender-nav" aria-label="Portfolio navigation">${nav}</nav>`;
@@ -316,19 +363,25 @@ function fill(html, needle, replacement) {
 // Takes the raw text of one of the .html shells and returns it with the
 // content filled in. Returns the input unchanged if anything is missing, a
 // blank-but-working page is always better than a broken one.
-function prerender(html) {
+function prerender(html, project) {
   const match = html.match(/<body[^>]*data-page="([a-z-]+)"/i);
   const page = match ? match[1] : "home";
   const render = PAGES[page];
-  if (!render) return html;
+  if (!render && !(page === "project" && project)) return html;
 
   const data = loadContent();
   if (!data || !data.person) return html;
 
-  let out = html.replace(PAGE_SLOT, (_, openingTag) => `${openingTag}${render(data)}</section>`);
+  const body = page === "project" ? renderProject(project) : render(data);
+  let out = html.replace(PAGE_SLOT, (_, openingTag) => `${openingTag}${body}</section>`);
+  if (page === "project") {
+    out = out.replaceAll("__PROJECT_TITLE__", () => esc(project.title))
+      .replaceAll("__PROJECT_SUMMARY__", () => esc(project.summary))
+      .replaceAll("__PROJECT_URL__", () => `https://baharyuksel.dev${esc(projectPath(project))}`);
+  }
   out = fill(out, SHELL_SLOT, `<header class="topbar" data-shell>${renderShell(data, page)}</header>`);
   out = fill(out, MAIN_CLOSE, `${renderFooter(data, page)}</main>`);
   return out;
 }
 
-module.exports = { prerender, contentStamp };
+module.exports = { prerender, contentStamp, findProject };

@@ -1,0 +1,28 @@
+<!--
+  nSosyal baglanti isareti - takimin Figma master dosyasindan disa aktarildi.
+  Dosya: QiXXYwqSFvcx2N2hHLw8DP
+  Dugum: 82:73  ("00 - Cover" > "Logo Concept" > "Connected Logo Hero" > "Group 1")
+  Kapak zemini ve pano dikdortgenleri cikarildi; geometri master ile birebir
+  aynidir. Renkler takim tarafindan verilen turkuaz-kobalt referansina gore
+  guncellendi. Kod karsiligi: src/components/brand/FiveNMark.tsx
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 17 155 149" fill="none">
+  <defs>
+    <linearGradient id="ns-line" x1="43.8876" y1="151" x2="157" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#39C5E6"/>
+      <stop offset="0.52" stop-color="#5792FF"/>
+      <stop offset="1" stop-color="#3857F2"/>
+    </linearGradient>
+    <linearGradient id="ns-upper" x1="151.414" y1="20.2138" x2="151.414" y2="62.2138" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3857F2"/>
+      <stop offset="1" stop-color="#5792FF"/>
+    </linearGradient>
+    <linearGradient id="ns-lower" x1="43.8876" y1="121" x2="43.8876" y2="163" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#39C5E6"/>
+      <stop offset="1" stop-color="#5792FF"/>
+    </linearGradient>
+  </defs>
+  <path d="M43.5608 124.714L43.5608 56.6766C43.5608 41.3912 55.952 29 71.2373 29C86.5227 29 98.9139 41.3912 98.9139 56.6766L98.9139 132.464C98.9139 146.961 110.666 158.714 125.164 158.714C139.661 158.714 151.414 146.961 151.414 132.464L151.414 60.2139" stroke="url(#ns-line)" stroke-width="5"/>
+  <path d="M151.414 22.7138C161.299 22.7138 169.414 30.9394 169.414 41.2138C169.414 51.4882 161.299 59.7138 151.414 59.7138C141.529 59.7138 133.414 51.4882 133.414 41.2138C133.414 30.9394 141.529 22.7138 151.414 22.7138Z" stroke="url(#ns-upper)" stroke-width="5"/>
+  <path d="M43.8876 123.5C53.7722 123.5 61.8876 131.726 61.8876 142C61.8876 152.274 53.7722 160.5 43.8876 160.5C34.0029 160.5 25.8876 152.274 25.8876 142C25.8876 131.726 34.0029 123.5 43.8876 123.5Z" stroke="url(#ns-lower)" stroke-width="5"/>
+</svg>
