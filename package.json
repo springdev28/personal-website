@@ -4,6 +4,7 @@
   "private": true,
   "description": "Personal portfolio site for Bahar Yüksel. Static HTML/CSS/JS served by a tiny zero-dependency Node server (for Hostinger's Node.js deployment).",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
   }
 }

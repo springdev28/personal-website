@@ -162,6 +162,10 @@ const server = http.createServer((req, res) => {
   }
 });
 
-server.listen(PORT, () => {
-  console.log("Static site server listening on port " + PORT);
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log("Static site server listening on port " + PORT);
+  });
+}
+
+module.exports = { server };

@@ -384,4 +384,4 @@ function prerender(html, project) {
   return out;
 }
 
-module.exports = { prerender, contentStamp, findProject };
+module.exports = { prerender, contentStamp, findProject, renderProject, renderWork, renderDocumentation };

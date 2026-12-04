@@ -1,0 +1,105 @@
+"use strict";
+
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const http = require("http");
+const { server } = require("../server");
+
+let port;
+
+function request(path, headers = {}) {
+  return new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        hostname: "127.0.0.1",
+        port,
+        path,
+        method: "GET",
+        headers,
+      },
+      (res) => {
+        const chunks = [];
+        res.on("data", (chunk) => chunks.push(chunk));
+        res.on("end", () => {
+          resolve({
+            status: res.statusCode,
+            headers: res.headers,
+            body: Buffer.concat(chunks).toString("utf8"),
+          });
+        });
+      }
+    );
+    req.on("error", reject);
+    req.end();
+  });
+}
+
+before(async () => {
+  await new Promise((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      port = server.address().port;
+      resolve();
+    });
+  });
+});
+
+after(async () => {
+  await new Promise((resolve, reject) => {
+    server.close((err) => (err ? reject(err) : resolve()));
+  });
+});
+
+test("known project URLs serve prerendered pages and canonicalize the trailing slash", async () => {
+  const page = await request("/projects/casparel/");
+  assert.equal(page.status, 200);
+  assert.match(page.headers["content-type"], /text\/html/);
+  assert.match(page.body, /<h1>Casparel<\/h1>/);
+  assert.match(page.body, /<h3>Student workspace<\/h3>/);
+  assert.equal(page.body.includes("Page not found"), false);
+
+  const redirect = await request("/projects/casparel");
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.location, "/projects/casparel/");
+
+  const hyphenated = await request("/projects/nsosyal-5n1k/");
+  assert.equal(hyphenated.status, 200);
+  assert.match(hyphenated.body, /id="documentation"/);
+});
+
+test("unknown or malformed project URLs are real 404s, not empty project pages", async () => {
+  for (const path of [
+    "/projects/missing-project/",
+    "/projects/CASPAREL/",
+    "/projects/casparel_id/",
+    "/projects/casparel/extra",
+  ]) {
+    const res = await request(path);
+    assert.equal(res.status, 404, path);
+    assert.match(res.body, /Page not found/);
+    assert.equal(res.body.includes("__PROJECT_TITLE__"), false, path);
+    assert.equal(res.body.includes("<h1>Casparel</h1>"), false, path);
+    assert.match(res.headers["content-type"], /text\/html/);
+  }
+});
+
+test("documentation and work routes stay crawlable through the static server", async () => {
+  const docs = await request("/documentation");
+  assert.equal(docs.status, 200);
+  assert.match(docs.body, /<h1>Project documentation<\/h1>/);
+  assert.match(docs.body, /href="\/projects\/casparel\/#documentation"/);
+
+  const work = await request("/work");
+  assert.equal(work.status, 200);
+  assert.match(work.body, /href="\/projects\/casparel\/"/);
+  assert.equal(work.body.includes("Student workspace"), false);
+});
+
+test("www hosts redirect to the apex and path traversal is forbidden", async () => {
+  const www = await request("/projects/casparel/", { host: "www.baharyuksel.dev" });
+  assert.equal(www.status, 301);
+  assert.equal(www.headers.location, "https://baharyuksel.dev/projects/casparel/");
+
+  const traversal = await request("/../package.json");
+  assert.equal(traversal.status, 403);
+  assert.equal(traversal.body, "Forbidden");
+});
