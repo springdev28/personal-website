@@ -103,3 +103,67 @@ test("www hosts redirect to the apex and path traversal is forbidden", async () 
   assert.equal(traversal.status, 403);
   assert.equal(traversal.body, "Forbidden");
 });
+
+test("empty and extra project paths are 404s, not project shells", async () => {
+  for (const path of ["/projects", "/projects/", "/projects/casparel/index.html", "/projects/casparel/%2e%2e/"]) {
+    const res = await request(path);
+    assert.equal(res.status, 404, path);
+    assert.match(res.body, /Page not found/);
+    assert.equal(res.body.includes("__PROJECT_TITLE__"), false, path);
+    assert.equal(res.body.includes("<h1>Casparel</h1>"), false, path);
+  }
+});
+
+test("query strings still resolve the project and keep the slash canonical", async () => {
+  const page = await request("/projects/casparel/?utm=1");
+  assert.equal(page.status, 200);
+  assert.match(page.body, /<h1>Casparel<\/h1>/);
+
+  const redirect = await request("/projects/casparel?utm=1");
+  assert.equal(redirect.status, 301);
+  assert.equal(redirect.headers.location, "/projects/casparel/");
+});
+
+test("dot-dot under /projects never becomes a project page", async () => {
+  for (const path of ["/projects/%2e%2e/", "/projects/../server.js", "/projects/%2e%2e/server.js"]) {
+    const res = await request(path);
+    assert.equal(res.body.includes("__PROJECT_TITLE__"), false, path);
+    assert.equal(res.body.includes("<h1>Casparel</h1>"), false, path);
+    assert.equal(res.headers["content-type"]?.includes("text/html") && res.body.includes('data-page="project"'), false, path);
+  }
+});
+
+test("project ETags are per-id and revalidate to 304", async () => {
+  const casparel = await request("/projects/casparel/");
+  const iter = await request("/projects/iter/");
+  assert.equal(casparel.status, 200);
+  assert.equal(iter.status, 200);
+  assert.match(casparel.headers.etag, /casparel/);
+  assert.match(iter.headers.etag, /iter/);
+  assert.notEqual(casparel.headers.etag, iter.headers.etag);
+
+  const cached = await request("/projects/casparel/", { "if-none-match": casparel.headers.etag });
+  assert.equal(cached.status, 304);
+  assert.equal(cached.body, "");
+});
+
+test("projects without a visit URL still prerender and omit the button", async () => {
+  const motus = await request("/projects/motus/");
+  const donation = await request("/projects/e-donation/");
+
+  assert.equal(motus.status, 200);
+  assert.match(motus.body, /<h1>Motus<\/h1>/);
+  assert.equal(motus.body.includes("Visit site"), false);
+
+  assert.equal(donation.status, 200);
+  assert.match(donation.body, /<h1>E-Donation<\/h1>/);
+  assert.equal(donation.body.includes("Visit site"), false);
+});
+
+test("malformed percent-encoding is not served as a project page", async () => {
+  const res = await request("/%zz");
+  assert.notEqual(res.status, 200);
+  assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
+  assert.equal(res.body.includes("<h1>Casparel</h1>"), false);
+});
+

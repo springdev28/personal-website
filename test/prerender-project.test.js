@@ -185,3 +185,43 @@ test("prerender leaves the project shell alone when no project is supplied", () 
   const shell = loadShell("project.html");
   assert.equal(prerender(shell), shell);
 });
+
+test("renderProject omits optional visit, logo, and fact blocks without dropping documentation", () => {
+  const html = renderProject({ id: "alpha", title: "Alpha", type: "Tool", year: "2026" });
+
+  assert.match(html, /<h1>Alpha<\/h1>/);
+  assert.match(html, /id="documentation"/);
+  assert.match(html, /href="\/projects\/alpha\/#documentation"/);
+  assert.equal(html.includes("Visit site"), false);
+  assert.equal(html.includes("project-page-logo"), false);
+  assert.equal(html.includes("<dl>"), false);
+  assert.equal(html.includes("project-tags"), false);
+});
+
+test("prerendered project metadata does not expand $& replacement patterns", () => {
+  const html = prerender(loadShell("project.html"), {
+    id: "alpha",
+    title: "A $& B $` $'",
+    summary: "Keep $& intact",
+    type: "Tool",
+    year: "2026",
+  });
+
+  assert.match(html, /<title>A \$&amp; B \$` \$&#039; · Bahar Yüksel<\/title>/);
+  assert.match(html, /content="Keep \$&amp; intact"/);
+  assert.match(html, /<link rel="canonical" href="https:\/\/baharyuksel\.dev\/projects\/alpha\/">/);
+  assert.equal(html.includes("__PROJECT_TITLE__"), false);
+  assert.equal(html.includes("__PROJECT_SUMMARY__"), false);
+  assert.equal(html.includes("__PROJECT_URL__"), false);
+});
+
+test("project and documentation shells mark Work as the active nav parent", () => {
+  const project = prerender(loadShell("project.html"), findProject("motus"));
+  const docs = prerender(loadShell("documentation.html"));
+
+  assert.match(project, /<a class="active" href="work.html">Work<\/a>/);
+  assert.match(docs, /<a class="active" href="work.html">Work<\/a>/);
+  assert.equal(project.includes("Visit site"), false);
+  assert.match(project, /<h1>Motus<\/h1>/);
+});
+
