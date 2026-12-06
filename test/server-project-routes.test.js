@@ -133,6 +133,50 @@ test("dot-dot under /projects never becomes a project page", async () => {
   }
 });
 
+test("collapsed /projects/../ paths serve static files, not a project shell", async () => {
+  const source = await request("/projects/../server.js");
+  assert.equal(source.status, 200);
+  assert.match(source.headers["content-type"], /javascript/);
+  assert.match(source.body, /createServer/);
+  assert.equal(source.body.includes('data-page="project"'), false);
+
+  const work = await request("/projects/../work");
+  assert.equal(work.status, 200);
+  assert.match(work.body, /<h1>Work<\/h1>/);
+  assert.equal(work.body.includes('data-page="project"'), false);
+  assert.equal(work.body.includes("__PROJECT_TITLE__"), false);
+});
+
+test("dot-dot cannot walk from one project URL onto another project page", async () => {
+  const sibling = await request("/projects/casparel/../iter/");
+  assert.equal(sibling.status, 404);
+  assert.match(sibling.body, /Page not found/);
+  assert.equal(sibling.body.includes("<h1>Iter</h1>"), false);
+  assert.equal(sibling.body.includes("<h1>Casparel</h1>"), false);
+  assert.equal(sibling.body.includes("__PROJECT_TITLE__"), false);
+});
+
+test("ids that miss the project slug pattern are 404s, not project shells", async () => {
+  for (const path of ["/projects/-casparel/", "/projects/casparel-/", "/projects/a--b/", "/projects/1/"]) {
+    const res = await request(path);
+    assert.equal(res.status, 404, path);
+    assert.match(res.body, /Page not found/);
+    assert.equal(res.body.includes("__PROJECT_TITLE__"), false, path);
+    assert.equal(res.body.includes("<h1>Casparel</h1>"), false, path);
+  }
+});
+
+test("the empty project.html shell cannot be fetched as a public URL", async () => {
+  for (const path of ["/project.html", "/project"]) {
+    const res = await request(path);
+    assert.equal(res.status, 404, path);
+    assert.match(res.body, /Page not found/);
+    assert.equal(res.body.includes("__PROJECT_TITLE__"), false, path);
+    assert.equal(res.body.includes("<h1>Casparel</h1>"), false, path);
+    assert.equal(res.body.includes('data-page="project"'), false, path);
+  }
+});
+
 test("project ETags are per-id and revalidate to 304", async () => {
   const casparel = await request("/projects/casparel/");
   const iter = await request("/projects/iter/");

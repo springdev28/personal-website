@@ -108,3 +108,39 @@ test("projectCard omits Visit site when href is missing or empty", () => {
   assert.match(emptyHref, /href="\/projects\/beta\/"/);
   assert.equal(emptyHref.includes("Visit site"), false);
 });
+
+test("mediaAttrs emits logo CSS custom properties and the is-logo class", () => {
+  const { mediaAttrs, projectCard } = loadClientHelpers();
+
+  const both = mediaAttrs({ imageBg: "#ffffff", imageScale: "88%" });
+  assert.equal(both.cls, " is-logo");
+  assert.equal(both.style, ' style="--img-bg:#ffffff;--logo-max:88%"');
+
+  const bgOnly = mediaAttrs({ imageBg: "#091411" });
+  assert.equal(bgOnly.cls, " is-logo");
+  assert.equal(bgOnly.style, ' style="--img-bg:#091411"');
+
+  const scaleOnly = mediaAttrs({ imageScale: "76%" });
+  assert.equal(scaleOnly.cls, "");
+  assert.equal(scaleOnly.style, ' style="--logo-max:76%"');
+
+  const none = mediaAttrs({});
+  assert.equal(none.cls, "");
+  assert.equal(none.style, "");
+
+  const html = projectCard({
+    id: "alpha",
+    title: "Alpha",
+    type: "Tool",
+    year: "2026",
+    category: "Tools",
+    summary: "A summary.",
+    tags: [],
+    image: "logo.png",
+    imageBg: "#ffffff",
+    imageScale: "88%",
+  });
+  assert.match(html, /class="project-art has-media is-logo"/);
+  assert.match(html, /style="--img-bg:#ffffff;--logo-max:88%"/);
+  assert.match(html, /src="logo\.png"/);
+});

@@ -78,6 +78,9 @@ test("renderDocumentation indexes every project at the documentation anchor", ()
   assert.match(html, /href="\/projects\/beta\/#documentation"/);
   assert.match(html, /<strong>Alpha<\/strong>/);
   assert.match(html, /src="alpha\.svg"/);
+  assert.match(html, /style="--logo-bg:#111"/);
+  assert.equal(html.includes("docs-index-logo"), true);
+  assert.equal(html.includes('src="beta'), false);
 });
 
 test("renderProject renders documentation, references, and visit links", () => {
@@ -122,6 +125,7 @@ test("renderProject escapes HTML in copy, docs, logos, and embeds", () => {
     href: 'https://example.com/"onclick="alert(1)',
     image: 'x" onerror="alert(1)',
     imageBg: 'red" onmouseover="alert(1)',
+    imageScale: '88%"></div><img src=x>',
     embed: 'javascript:alert(1)"></iframe><script>alert(1)</script>',
     documentation: [
       {
@@ -141,6 +145,8 @@ test("renderProject escapes HTML in copy, docs, logos, and embeds", () => {
   assert.match(html, /it&#039;s \$&amp; \$` \$&#039;/);
   assert.match(html, /src="x&quot; onerror=&quot;alert\(1\)"/);
   assert.match(html, /--logo-bg:red&quot; onmouseover=&quot;alert\(1\)/);
+  assert.match(html, /--logo-size:88%&quot;&gt;&lt;\/div&gt;&lt;img src=x&gt;/);
+  assert.equal(html.includes("<img src=x>"), false);
   assert.match(html, /src="javascript:alert\(1\)&quot;&gt;&lt;\/iframe&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;"/);
   assert.match(html, /href="javascript:alert\(1\)">&lt;log&gt;<\/a>/);
 });
@@ -223,5 +229,43 @@ test("project and documentation shells mark Work as the active nav parent", () =
   assert.match(docs, /<a class="active" href="work.html">Work<\/a>/);
   assert.equal(project.includes("Visit site"), false);
   assert.match(project, /<h1>Motus<\/h1>/);
+});
+
+test("live project logos keep escaped CSS vars and documentation index thumbs", () => {
+  const casparel = prerender(loadShell("project.html"), findProject("casparel"));
+  const iter = prerender(loadShell("project.html"), findProject("iter"));
+  const docs = prerender(loadShell("documentation.html"));
+
+  assert.match(casparel, /class="project-page-logo"/);
+  assert.match(casparel, /--logo-bg:#ffffff/);
+  assert.match(casparel, /--logo-size:88%/);
+  assert.match(casparel, /src="Casparel-logo\.png"/);
+  assert.match(casparel, /href="\/casparel-logs\.html"/);
+
+  assert.match(iter, /--logo-bg:#ffffff/);
+  assert.match(iter, /--logo-size:88%/);
+  assert.match(iter, /src="assets\/projects\/iter\.png"/);
+
+  assert.match(docs, /style="--logo-bg:#ffffff"/);
+  assert.match(docs, /src="Casparel-logo\.png"/);
+  assert.match(docs, /src="assets\/projects\/iter\.png"/);
+});
+
+test("every live project id is a unique slug the /projects/:id/ route can match", () => {
+  const vm = require("vm");
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, "content.js"), "utf8"), sandbox, { timeout: 5000 });
+  const projects = sandbox.window.portfolio.projects;
+  const ids = projects.map((project) => project.id);
+  const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(ids.length, PROJECT_IDS.length);
+  for (const project of projects) {
+    assert.match(project.id, slug, project.id);
+    assert.equal(PROJECT_IDS.includes(project.id), true, project.id);
+    assert.equal(Array.isArray(project.documentation), true, project.id);
+    assert.ok(findProject(project.id), project.id);
+  }
 });
 
