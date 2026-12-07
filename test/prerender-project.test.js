@@ -34,6 +34,20 @@ function loadShell(name) {
   return fs.readFileSync(path.join(ROOT, name), "utf8");
 }
 
+function loadLiveProjects() {
+  const vm = require("vm");
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(ROOT, "content.js"), "utf8"), sandbox, { timeout: 5000 });
+  return sandbox.window.portfolio.projects;
+}
+
+function esc(value) {
+  return String(value == null ? "" : value).replace(
+    /[&<>"']/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]
+  );
+}
+
 test("findProject resolves live hyphenated ids and rejects unknown ids", () => {
   assert.equal(findProject("casparel").title, "Casparel");
   assert.equal(findProject("phantom-os").id, "phantom-os");
@@ -106,7 +120,8 @@ test("renderProject renders documentation, references, and visit links", () => {
   assert.match(html, /<p>Plain text\.<\/p>/);
   assert.match(html, /<li>Step one\.<\/li>/);
   assert.match(html, /<a href="\/casparel-logs.html">Log<\/a>/);
-  assert.match(html, /href="https:\/\/example\.com"[^>]*>Visit site/);
+  assert.equal(html.includes('href="/casparel-logs.html" target="_blank"'), false);
+  assert.match(html, /href="https:\/\/example\.com" target="_blank" rel="noopener noreferrer">Visit site/);
   assert.match(html, /href="work\.html"/);
   assert.match(html, /href="documentation\.html"/);
 });
@@ -149,6 +164,7 @@ test("renderProject escapes HTML in copy, docs, logos, and embeds", () => {
   assert.equal(html.includes("<img src=x>"), false);
   assert.match(html, /src="javascript:alert\(1\)&quot;&gt;&lt;\/iframe&gt;&lt;script&gt;alert\(1\)&lt;\/script&gt;"/);
   assert.match(html, /href="javascript:alert\(1\)">&lt;log&gt;<\/a>/);
+  assert.equal(html.includes('href="javascript:alert(1)" target="_blank"'), false);
 });
 
 test("prerendered project shell fills crawlable title, canonical URL, and live docs", () => {
@@ -252,10 +268,7 @@ test("live project logos keep escaped CSS vars and documentation index thumbs", 
 });
 
 test("every live project id is a unique slug the /projects/:id/ route can match", () => {
-  const vm = require("vm");
-  const sandbox = { window: {} };
-  vm.runInNewContext(fs.readFileSync(path.join(ROOT, "content.js"), "utf8"), sandbox, { timeout: 5000 });
-  const projects = sandbox.window.portfolio.projects;
+  const projects = loadLiveProjects();
   const ids = projects.map((project) => project.id);
   const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -266,6 +279,122 @@ test("every live project id is a unique slug the /projects/:id/ route can match"
     assert.equal(PROJECT_IDS.includes(project.id), true, project.id);
     assert.equal(Array.isArray(project.documentation), true, project.id);
     assert.ok(findProject(project.id), project.id);
+  }
+});
+
+test("project and documentation shells keep the slots prerender and nested URLs need", () => {
+  const project = loadShell("project.html");
+  const docs = loadShell("documentation.html");
+
+  assert.match(project, /<base href="\/">/);
+  assert.match(project, /data-page="project"/);
+  assert.match(project, /data-shell/);
+  assert.match(project, /id="pageRoot"/);
+  assert.match(project, /__PROJECT_TITLE__/);
+  assert.match(project, /__PROJECT_SUMMARY__/);
+  assert.match(project, /__PROJECT_URL__/);
+  assert.match(project, /content\.js/);
+  assert.match(project, /app\.js/);
+
+  assert.match(docs, /data-page="documentation"/);
+  assert.match(docs, /data-shell/);
+  assert.match(docs, /id="pageRoot"/);
+  assert.match(docs, /content\.js/);
+  assert.match(docs, /app\.js/);
+});
+
+test("renderWork marks off-site visits as external and skips empty hrefs", () => {
+  const html = renderWork({
+    projects: [
+      {
+        id: "alpha",
+        title: "Alpha",
+        type: "Tool",
+        category: "Tools",
+        year: "2026",
+        summary: "A summary.",
+        href: "https://alpha.example",
+      },
+      {
+        id: "beta",
+        title: "Beta",
+        type: "Tool",
+        category: "Tools",
+        year: "2026",
+        summary: "A summary.",
+        href: "",
+      },
+      {
+        id: "gamma",
+        title: "Gamma",
+        type: "Tool",
+        category: "Tools",
+        year: "2026",
+        summary: "A summary.",
+      },
+    ],
+  });
+
+  assert.match(html, /href="https:\/\/alpha\.example" target="_blank" rel="noopener noreferrer">Visit site/);
+  assert.equal((html.match(/Visit site/g) || []).length, 1);
+  assert.match(html, /href="\/projects\/beta\/"/);
+  assert.match(html, /href="\/projects\/gamma\/"/);
+});
+
+test("renderProject keeps items-only chapters and omits empty bullet lists", () => {
+  const html = renderProject({
+    id: "alpha",
+    title: "Alpha",
+    type: "Tool",
+    year: "2026",
+    documentation: [
+      { title: "Steps only", items: ["Do the first thing.", "Then the second."] },
+      { title: "Text only", text: "A paragraph with no list." },
+    ],
+  });
+
+  assert.match(html, /<h3>Steps only<\/h3>\s*<ul>/);
+  assert.match(html, /<li>Do the first thing\.<\/li>/);
+  assert.match(html, /<li>Then the second\.<\/li>/);
+  assert.match(html, /<h3>Text only<\/h3>\s*<p>A paragraph with no list\.<\/p>\s*<\/section>/);
+});
+
+test("every live project prerenders its docs, on-disk logo, and crawler exit paths", () => {
+  const shell = loadShell("project.html");
+
+  for (const project of loadLiveProjects()) {
+    const html = prerender(shell, project);
+    assert.equal(html.includes(`<h1>${esc(project.title)}</h1>`), true, project.id);
+    assert.match(html, /<base href="\/">/, project.id);
+    assert.match(html, /id="documentation"/, project.id);
+    assert.match(html, /class="sitefoot"/, project.id);
+    assert.match(html, /<a class="active" href="work.html">Work<\/a>/, project.id);
+    assert.match(html, new RegExp(`canonical" href="https://baharyuksel\\.dev/projects/${project.id}/"`), project.id);
+    assert.equal(html.includes("__PROJECT_TITLE__"), false, project.id);
+    assert.equal(html.includes("__PROJECT_SUMMARY__"), false, project.id);
+    assert.equal(html.includes("__PROJECT_URL__"), false, project.id);
+    assert.ok(project.documentation.length, `${project.id} has no documentation`);
+
+    for (const chapter of project.documentation) {
+      assert.equal(html.includes(`<h3>${esc(chapter.title)}</h3>`), true, `${project.id}:${chapter.title}`);
+      for (const item of chapter.items || []) {
+        assert.equal(html.includes(`<li>${esc(item)}</li>`), true, `${project.id}:${item}`);
+      }
+    }
+
+    if (project.image) {
+      assert.match(html, /class="project-page-logo"/, project.id);
+      assert.equal(fs.existsSync(path.join(ROOT, project.image)), true, project.image);
+    } else {
+      assert.equal(html.includes("project-page-logo"), false, project.id);
+    }
+
+    if (project.href) {
+      assert.match(html, /Visit site/, project.id);
+      assert.match(html, /rel="noopener noreferrer"/, project.id);
+    } else {
+      assert.equal(html.includes("Visit site"), false, project.id);
+    }
   }
 });
 

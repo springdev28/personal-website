@@ -2,8 +2,12 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("fs");
 const http = require("http");
+const path = require("path");
+const vm = require("vm");
 const { server } = require("../server");
+const { findProject } = require("../prerender");
 
 let port;
 
@@ -32,6 +36,23 @@ function request(path, headers = {}) {
     req.on("error", reject);
     req.end();
   });
+}
+
+function loadLiveProjects() {
+  const sandbox = { window: {} };
+  vm.runInNewContext(
+    fs.readFileSync(path.join(__dirname, "../content.js"), "utf8"),
+    sandbox,
+    { timeout: 5000 }
+  );
+  return sandbox.window.portfolio.projects;
+}
+
+function esc(value) {
+  return String(value == null ? "" : value).replace(
+    /[&<>"']/g,
+    (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" })[char]
+  );
 }
 
 before(async () => {
@@ -209,5 +230,55 @@ test("malformed percent-encoding is not served as a project page", async () => {
   assert.notEqual(res.status, 200);
   assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
   assert.equal(res.body.includes("<h1>Casparel</h1>"), false);
+});
+
+test("every live project route serves its prerendered page under a nested URL", async () => {
+  for (const project of loadLiveProjects()) {
+    const res = await request(`/projects/${project.id}/`);
+    assert.equal(res.status, 200, project.id);
+    assert.match(res.headers["content-type"], /text\/html/, project.id);
+    assert.equal(res.body.includes(`<h1>${esc(project.title)}</h1>`), true, project.id);
+    assert.match(res.body, /<base href="\/">/, project.id);
+    assert.match(
+      res.body,
+      new RegExp(`canonical" href="https://baharyuksel\\.dev/projects/${project.id}/"`),
+      project.id
+    );
+    assert.match(res.body, /id="documentation"/, project.id);
+    assert.equal(res.body.includes("__PROJECT_TITLE__"), false, project.id);
+    assert.equal(res.body.includes("__PROJECT_URL__"), false, project.id);
+    assert.ok(findProject(project.id), project.id);
+  }
+});
+
+test("percent-encoded hyphens still resolve a live project slug", async () => {
+  const res = await request("/projects/phantom%2Dos/");
+  assert.equal(res.status, 200);
+  assert.match(res.body, /<h1>Phantom OS<\/h1>/);
+  assert.match(res.body, /canonical" href="https:\/\/baharyuksel\.dev\/projects\/phantom-os\/"/);
+  assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
+});
+
+test("the sitemap documentation URL is a real page, not a project shell", async () => {
+  const pretty = await request("/documentation");
+  const html = await request("/documentation.html");
+
+  assert.equal(pretty.status, 200);
+  assert.equal(html.status, 200);
+  assert.match(pretty.body, /<h1>Project documentation<\/h1>/);
+  assert.match(html.body, /<h1>Project documentation<\/h1>/);
+  assert.match(html.body, /href="\/projects\/casparel\/#documentation"/);
+  assert.equal(html.body.includes('data-page="project"'), false);
+  assert.equal(html.body.includes("__PROJECT_TITLE__"), false);
+});
+
+test("a project without a logo still 200s and does not invent visit or media markup", async () => {
+  const res = await request("/projects/phaseward/");
+  assert.equal(res.status, 200);
+  assert.match(res.body, /<h1>Phaseward<\/h1>/);
+  assert.match(res.body, /<h3>Model and outputs<\/h3>/);
+  assert.equal(res.body.includes("Visit site"), false);
+  assert.equal(res.body.includes("project-page-logo"), false);
+  assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
 });
 

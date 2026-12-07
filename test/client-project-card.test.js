@@ -144,3 +144,30 @@ test("mediaAttrs emits logo CSS custom properties and the is-logo class", () => 
   assert.match(html, /style="--img-bg:#ffffff;--logo-max:88%"/);
   assert.match(html, /src="logo\.png"/);
 });
+
+test("projectCard without an image uses an escaped title cover", () => {
+  const { projectCard } = loadClientHelpers();
+  const html = projectCard({
+    id: "phaseward",
+    title: 'No <img src=x>',
+    type: "Study",
+    year: "2026",
+    category: "Research",
+    summary: "A summary.",
+    tags: [],
+  });
+
+  assert.equal(html.includes("<img"), false);
+  assert.equal(html.includes("is-logo"), false);
+  assert.match(html, /<span class="project-cover-title">No &lt;img src=x&gt;<\/span>/);
+  assert.match(html, /href="\/projects\/phaseward\/"/);
+  assert.equal(html.includes("Visit site"), false);
+});
+
+test("search indexes the documentation page alongside project routes", () => {
+  assert.match(
+    APP_SRC,
+    /title: "Documentation", meta: "Work", text: "Project documentation index", href: "documentation\.html"/
+  );
+  assert.match(APP_SRC, /href: `\/projects\/\$\{p\.id\}\/`/);
+});
