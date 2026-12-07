@@ -3,9 +3,20 @@
 Personal portfolio site for Bahar Yüksel, plain HTML/CSS/JS, **no build step**.
 
 - Content lives in `content.js` (the one file the owner edits).
-- Rendering/behavior lives in `app.js`.
+- Rendering/behavior lives in `app.js` for most pages.
 - Design lives in `styles.css`.
-- Each page is a near-identical `.html` shell that injects content from `content.js`.
+- Most pages are near-identical `.html` shells that `app.js` fills from `content.js`.
+- **Project pages are different.** `project.html` is one shared template.
+  `server.js` matches `/projects/<id>/` (lowercase hyphenated ids only), looks
+  the project up with `findProject`, and `prerender.js` fills `#pageRoot` plus
+  the `__PROJECT_TITLE__` / `__PROJECT_SUMMARY__` / `__PROJECT_URL__`
+  placeholders. `app.js` does not call `renderPage()` when `data-page` is
+  `project` or `documentation`, so those two pages are blank without the Node
+  server. `/project.html` must 404; do not serve the template as a page.
+- `documentation.html` is the documentation index. Keep its prerender renderer
+  in `prerender.js` (`renderDocumentation`) when the layout changes.
+- New projects need a stable `id`, a `/projects/<id>/` row in `sitemap.xml`,
+  and a logo under `assets/projects/` when one exists.
 
 ## Working conventions (required)
 
@@ -52,7 +63,15 @@ it in the browser.
   **single source of truth**, never hardcode content into `prerender.js`.
 - **When adding a new content field or page section to `app.js`, add it to
   the matching renderer in `prerender.js` too**, or it will be invisible to
-  search engines.
+  search engines. Project and documentation fields only exist in
+  `renderProject` / `renderDocumentation` today; changing those pages in CSS
+  without updating `prerender.js` changes nothing a crawler (or a no-JS
+  visitor) can see.
+- The canonical host `https://baharyuksel.dev` is hardcoded in `prerender.js`
+  for `__PROJECT_URL__`. A domain change must update that string, not only
+  the HTML shells and `sitemap.xml`.
 - Prerendering must always fail safe: any error falls back to the raw file.
-- `server.js` also returns real 404s (no soft 404s) and 301s `www` to the
-  apex domain. Keep both.
+- `server.js` also returns real 404s (no soft 404s), 301s `www` to the apex
+  domain, and 301s `/projects/<id>` (no slash) to `/projects/<id>/`. Keep all
+  three. Unknown ids, uppercase ids, and the bare `project.html` template
+  stay 404s.

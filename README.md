@@ -20,12 +20,85 @@ All content lives in one file: **`content.js`**. Everything below is a reference
 | `assets/editorial/` | Retained Pexels photographs from an abandoned direction; no longer rendered | Rarely |
 | `assets/internet/` | Retained legacy 3Dicons cutouts; no longer rendered | Rarely |
 | `assets/desk/*.svg` + `assets/folders/*.svg` | Retained legacy vector props and folder drawings; no longer rendered by the current interface | Rarely |
-| `assets/portrait/` | Refined three-quarter portrait, source and edit notes | When updating the portrait |\n| `assets/works/` | Exported portfolio artwork from Figma | When adding or replacing artwork |
+| `assets/portrait/` | Refined three-quarter portrait, source and edit notes | When updating the portrait |
+| `assets/works/` | Exported portfolio artwork from Figma | When adding or replacing artwork |
+| `assets/projects/` | Original project logos used on Work cards and project pages | When adding or replacing a project mark |
 | `*.html` | Page shells, including `documentation.html` and the shared `project.html` template | Rarely (see [caching](#publishing)) |
+| `sitemap.xml` | Search-engine URL list, including every `/projects/<id>/` page | When adding a project |
 | `server.js` + `package.json` | Tiny static server used by the host, **do not delete** | Never |
 | `prerender.js` | Puts a plain-text copy of each page into the HTML for search engines, **do not delete** | Never |
 
 Page content comes from `content.js`, so the `.html` files usually don't need editing. The Node server renders the project pages and documentation index before sending them to the browser.
+
+---
+
+## Project pages and documentation routes
+
+Shareable project URLs are a **server route**, not a folder of HTML files. `content.js` stays the source of truth; `server.js` picks the matching project and `prerender.js` fills one shared template.
+
+```
+browser  →  server.js  →  findProject(id) in prerender.js
+                              ↓
+                     project.html template
+                     (title, summary, canonical URL)
+                              ↓
+                     crawlable HTML for /projects/<id>/
+```
+
+`app.js` still draws the header, footer, and search on those pages. It does **not** fill `#pageRoot` when `data-page` is `project` or `documentation`. The body you see is the HTML the server wrote.
+
+### Public URLs
+
+| URL | Status | What it serves |
+| --- | --- | --- |
+| `/projects/casparel/` | 200 | Shared `project.html`, prerendered for that `id` |
+| `/projects/casparel` | 301 | Trailing-slash URL above |
+| `/projects/not-a-project/` | 404 | Real not-found page (`noindex`) |
+| `/documentation.html` or `/documentation` | 200 | Index of every project, linking to `#documentation` |
+| `/project.html` or `/project` | 404 | Template is not a public page |
+| `/work` | 200 | `work.html` (bare paths still map to `.html` files) |
+
+Example after `node server.js`:
+
+```bash
+curl -sI http://127.0.0.1:3000/projects/casparel
+# 301  Location: /projects/casparel/
+
+curl -sI http://127.0.0.1:3000/projects/casparel/
+# 200  content-type: text/html; charset=utf-8
+```
+
+### `id` rules
+
+The route is `/projects/` plus this pattern, optional trailing slash:
+
+```
+[a-z0-9]+(?:-[a-z0-9]+)*
+```
+
+| `id` | Routes? |
+| --- | --- |
+| `casparel`, `e-donation`, `nsosyal-5n1k` | Yes |
+| `Casparel`, `foo_bar`, `iter.agent` | No, 404 |
+
+`findProject` then requires an exact `projects[].id` match. Changing an existing `id` breaks saved links. After adding a project, add `https://baharyuksel.dev/projects/<id>/` to `sitemap.xml` and set `lastmod`.
+
+`project.html` sets `<base href="/">` so CSS, scripts, and images still load from the site root when the URL is nested.
+
+### Constraints
+
+- Listen address is `process.env.PORT` or **3000**. Hostinger supplies `PORT`. There is no separate host argument; Node accepts connections on the default interfaces.
+- ETags for a project page include the `.html` mtime, `content.js` mtime, and the project `id`, so two projects sharing the template do not share one cache entry.
+- Documentation copy is escaped. HTML inside `documentation[].text` or `items` shows as text, not markup.
+- `prerender.js` writes the canonical URL as `https://baharyuksel.dev/projects/<id>/`. That host is hardcoded; see [Domain, favicon, and link previews](#domain-favicon-and-link-previews).
+- Query strings do not change routing (`/projects/casparel/?x=1` still matches).
+
+### Pitfalls
+
+- **Blank documentation or project page.** Double-clicking the HTML files, or `python3 -m http.server`, never runs `prerender.js`. Work and Home still appear because `app.js` builds them; `/projects/<id>/` and `documentation.html` stay empty. Preview with `node server.js`.
+- **New project missing from Google.** The Work grid updates from `content.js` alone. Search engines also need the sitemap row.
+- **Opening `project.html`.** That file is a template with `__PROJECT_TITLE__` placeholders. The server 404s it on purpose.
+- **Uppercase or underscore ids.** The regex never reaches `findProject`. Keep ids lowercase with hyphens.
 
 ---
 
@@ -131,7 +204,7 @@ The Work grid, individual project pages, and the documentation index.
 }
 ```
 
-- Use a unique lowercase `id` with hyphens between words. Keep it stable so saved links keep working. Add its `/projects/<id>/` URL to `sitemap.xml`.
+- Use a unique lowercase `id` with hyphens between words (`casparel`, `e-donation`). Underscores and capitals do not match the server route. Keep it stable so saved links keep working. Add its `/projects/<id>/` URL to `sitemap.xml`. See [Project pages and documentation routes](#project-pages-and-documentation-routes).
 - `featured` is retained as a content flag for future curation.
 - `category` values automatically become filter buttons on the Work page.
 - Set `image` to the project's original artwork. A card can use the project title when no logo is available.
@@ -344,10 +417,13 @@ for that:
 All nine page heads use the square `favicon.svg` for browser tabs, with `preserveAspectRatio="xMidYMid meet"` to keep the purple logo's proportions. Do not point favicon links at the raw, non-square identity export: its `preserveAspectRatio="none"` compresses the logo horizontally when fitted to a square tab icon. The square PNG provides the same purple logo for search engines, and the Apple touch icon supports phone home screens. The root `/favicon.ico` also serves the logo for browsers that discover it automatically. Regenerate these exports from `favicon.svg` when the logo changes, and update the affected icon cache versions in every HTML shell. Keep icon URLs stable between logo changes; Google Search refreshes its cached favicon after recrawling.
 
 Each `.html` file also has social/SEO tags in its `<head>` (title, description,
-and `og:`/`twitter:` tags) pointing at `https://baharyuksel.dev`.
+and `og:`/`twitter:` tags) pointing at `https://baharyuksel.dev`. Project pages
+are the exception: `project.html` uses `__PROJECT_TITLE__`, `__PROJECT_SUMMARY__`,
+and `__PROJECT_URL__` placeholders that `prerender.js` fills per project.
 
-**If the domain ever changes**, update the URL in three places: the `og:` and
-`canonical` tags inside each `.html` file, `sitemap.xml`, and `robots.txt`.
+**If the domain ever changes**, update the URL in four places: the `og:` and
+`canonical` tags inside each `.html` file, `sitemap.xml`, `robots.txt`, and the
+`https://baharyuksel.dev` prefix in `prerender.js` (search for `__PROJECT_URL__`).
 After changing `og-card.png`, bump its `?v=` number in the `.html` files (search
 for `og-card.png?v=`) so the new preview shows.
 
@@ -369,13 +445,17 @@ sites sit in **"Discovered / Crawled, currently not indexed"** for a long time.
 So `prerender.js` fills in the blanks on the server, before the page is sent. It
 reads the same `content.js` and writes a plain-HTML version of the page (real
 headings, real paragraphs, real links to the other pages) into the shell.
-`app.js` then replaces it with the normal interactive page the instant it runs.
+On most pages `app.js` then replaces that copy with the interactive version.
+**Project pages and `documentation.html` keep the prerendered body** (`app.js`
+skips `#pageRoot` for those two `data-page` values), so they stay readable
+without JavaScript.
 
 What this means for you:
 
 - **`content.js` is still the only file you edit.** The prerendered text is
   generated from it, so it updates automatically and can never fall out of sync.
-- **Visitors see no difference.** The swap happens before the page is painted.
+- **Visitors see no difference on the interactive pages.** The swap happens
+  before the page is painted.
 - **If JavaScript fails**, the site still shows readable text instead of a blank
   page.
 - **Blog posts are included in full.** The whole `body` of every post is in the
@@ -386,7 +466,7 @@ What this means for you:
 
 | Behavior | Why |
 | --- | --- |
-| A URL that doesn't exist returns a real **404** page | It used to answer with the homepage and a "success" code, which tells Google every typo'd URL is a real page and creates duplicates of the homepage. `/work` (no `.html`) still works, it resolves to `work.html`. |
+| A URL that doesn't exist returns a real **404** page | It used to answer with the homepage and a "success" code, which tells Google every typo'd URL is a real page and creates duplicates of the homepage. `/work` (no `.html`) still works, it resolves to `work.html`. Unknown `/projects/<id>/` values are also 404s, not an empty template. |
 | **`www.baharyuksel.dev` redirects** to `baharyuksel.dev` | Both used to serve the same site, which counts as two competing copies. Now there is one address. |
 
 ### After publishing a change
@@ -409,12 +489,14 @@ Run the real server from this folder:
 node server.js
 ```
 
-Then open `http://localhost:3000`.
+Then open `http://localhost:3000`. Hosts that set `PORT` (Hostinger does) use
+that value instead of 3000.
 
 Use this rather than double-clicking `index.html` or `python3 -m http.server`.
-Those still show the site correctly, but only `node server.js` also does the
-[search-engine prerendering](#search-engines-seo), so it is the only preview
-that matches what actually gets published.
+Those still show Home, Work, and the other `app.js` pages, but they cannot
+resolve `/projects/<id>/` and they leave `documentation.html` blank. Only
+`node server.js` runs [search-engine prerendering](#search-engines-seo) and
+the [project routes](#project-pages-and-documentation-routes).
 
 ---
 
