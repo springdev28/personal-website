@@ -282,3 +282,56 @@ test("a project without a logo still 200s and does not invent visit or media mar
   assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
 });
 
+test("the documentation index lists every live project documentation anchor", async () => {
+  const res = await request("/documentation");
+  assert.equal(res.status, 200);
+  assert.match(res.headers["content-type"], /text\/html/);
+  assert.equal(res.headers["cache-control"], "no-cache");
+  assert.equal(res.body.includes('data-page="project"'), false);
+  for (const project of loadLiveProjects()) {
+    assert.match(
+      res.body,
+      new RegExp(`href="/projects/${project.id}/#documentation"`),
+      project.id
+    );
+    assert.equal(res.body.includes(`<strong>${esc(project.title)}</strong>`), true, project.id);
+  }
+});
+
+test("logs keep Iter and E-Donation on project pages instead of work hashes", async () => {
+  const res = await request("/logs");
+  assert.equal(res.status, 200);
+  assert.match(res.body, /href="\/projects\/iter\/"/);
+  assert.match(res.body, /href="\/projects\/e-donation\/"/);
+  assert.equal(res.body.includes("work.html#project-"), false);
+  assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
+});
+
+test("live mixed documentation links keep logs internal and mark the off-site guide", async () => {
+  const casparel = await request("/projects/casparel/");
+  const noktava = await request("/projects/noktava/");
+
+  assert.equal(casparel.status, 200);
+  assert.match(casparel.body, /href="\/casparel-logs.html">Casparel development log<\/a>/);
+  assert.equal(casparel.body.includes('href="/casparel-logs.html" target="_blank"'), false);
+  assert.equal(casparel.headers["cache-control"], "no-cache");
+
+  assert.equal(noktava.status, 200);
+  assert.match(
+    noktava.body,
+    /href="https:\/\/devoted-darkseagreen-snake-20\.hostingersite\.com\/guide" target="_blank" rel="noopener noreferrer">Noktava user guide<\/a>/
+  );
+});
+
+test("project paths with a file extension are 404s, not project shells", async () => {
+  for (const path of ["/projects/casparel.html", "/projects/casparel.json", "/projects/casparel.html/"]) {
+    const res = await request(path);
+    assert.equal(res.status, 404, path);
+    assert.match(res.body, /Page not found/);
+    assert.match(res.body, /name="robots" content="noindex"/);
+    assert.equal(res.body.includes("__PROJECT_TITLE__"), false, path);
+    assert.equal(res.body.includes("<h1>Casparel</h1>"), false, path);
+    assert.equal(res.body.includes('data-page="project"'), false, path);
+  }
+});
+

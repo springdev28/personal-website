@@ -97,6 +97,54 @@ test("renderDocumentation indexes every project at the documentation anchor", ()
   assert.equal(html.includes('src="beta'), false);
 });
 
+test("renderDocumentation escapes titles, types, and logo attributes", () => {
+  const html = renderDocumentation({
+    projects: [
+      {
+        id: 'alpha"><img src=x>',
+        title: 'Safe <title>',
+        type: "<Tool>",
+        image: 'x" onerror="alert(1)',
+        imageBg: 'red" onmouseover="alert(1)',
+      },
+    ],
+  });
+
+  assert.equal(html.includes("<script>"), false);
+  assert.equal(html.includes("<img src=x>"), false);
+  assert.equal(html.includes('onerror="alert(1)'), false);
+  assert.equal(html.includes('onmouseover="alert(1)'), false);
+  assert.match(html, /href="\/projects\/alpha&quot;&gt;&lt;img src=x&gt;\/#documentation"/);
+  assert.match(html, /<strong>Safe &lt;title&gt;<\/strong>/);
+  assert.match(html, /<small>&lt;Tool&gt;<\/small>/);
+  assert.match(html, /src="x&quot; onerror=&quot;alert\(1\)"/);
+  assert.match(html, /--logo-bg:red&quot; onmouseover=&quot;alert\(1\)/);
+});
+
+test("renderWork escapes copy and keeps javascript visits on-site", () => {
+  const html = renderWork({
+    projects: [
+      {
+        id: 'alpha"><img src=x>',
+        title: 'Safe <title>',
+        type: "<Tool>",
+        category: "Tools",
+        year: "2026",
+        summary: 'a & b <c>',
+        href: "javascript:alert(1)",
+      },
+    ],
+  });
+
+  assert.equal(html.includes("<img src=x>"), false);
+  assert.match(html, /id="project-alpha&quot;&gt;&lt;img src=x&gt;"/);
+  assert.match(html, /href="\/projects\/alpha&quot;&gt;&lt;img src=x&gt;\/"/);
+  assert.match(html, /Safe &lt;title&gt;/);
+  assert.match(html, /a &amp; b &lt;c&gt;/);
+  assert.match(html, /href="javascript:alert\(1\)">Visit site<\/a>/);
+  assert.equal(html.includes('href="javascript:alert(1)" target="_blank"'), false);
+});
+
 test("renderProject renders documentation, references, and visit links", () => {
   const html = renderProject({
     id: "alpha",
@@ -377,6 +425,9 @@ test("every live project prerenders its docs, on-disk logo, and crawler exit pat
 
     for (const chapter of project.documentation) {
       assert.equal(html.includes(`<h3>${esc(chapter.title)}</h3>`), true, `${project.id}:${chapter.title}`);
+      if (chapter.text) {
+        assert.equal(html.includes(`<p>${esc(chapter.text)}</p>`), true, `${project.id}:${chapter.title}:text`);
+      }
       for (const item of chapter.items || []) {
         assert.equal(html.includes(`<li>${esc(item)}</li>`), true, `${project.id}:${item}`);
       }
@@ -396,5 +447,27 @@ test("every live project prerenders its docs, on-disk logo, and crawler exit pat
       assert.equal(html.includes("Visit site"), false, project.id);
     }
   }
+});
+
+test("live documentation links keep internal logs on-site and mark off-site guides", () => {
+  const casparel = renderProject(findProject("casparel"));
+  const noktava = renderProject(findProject("noktava"));
+
+  assert.match(casparel, /href="\/casparel-logs.html">Casparel development log<\/a>/);
+  assert.equal(casparel.includes('href="/casparel-logs.html" target="_blank"'), false);
+  assert.match(
+    noktava,
+    /href="https:\/\/devoted-darkseagreen-snake-20\.hostingersite\.com\/guide" target="_blank" rel="noopener noreferrer">Noktava user guide<\/a>/
+  );
+});
+
+test("prerendered logs send Iter and E-Donation to project pages, not work hashes", () => {
+  const html = prerender(loadShell("logs.html"));
+
+  assert.match(html, /href="\/projects\/iter\/"/);
+  assert.match(html, /href="\/projects\/e-donation\/"/);
+  assert.equal(html.includes("work.html#project-"), false);
+  assert.match(html, /href="https:\/\/github\.com\/springdev28\/personal-website" target="_blank" rel="noopener noreferrer"/);
+  assert.equal(html.includes('href="/projects/iter/" target="_blank"'), false);
 });
 

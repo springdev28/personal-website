@@ -8,6 +8,14 @@ const vm = require("vm");
 
 const APP_SRC = fs.readFileSync(path.join(__dirname, "../app.js"), "utf8");
 
+function loadLivePortfolio() {
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../content.js"), "utf8"), sandbox, {
+    timeout: 5000,
+  });
+  return sandbox.window.portfolio;
+}
+
 function loadClientHelpers() {
   const start = APP_SRC.indexOf("function safe(");
   const end = APP_SRC.indexOf("function canvasArt(");
@@ -24,6 +32,35 @@ function loadClientHelpers() {
       this.tags = tags;
       this.mediaAttrs = mediaAttrs;
       this.projectCard = projectCard;`,
+    sandbox
+  );
+  return sandbox;
+}
+
+function loadSearchHelpers(portfolio) {
+  const safeStart = APP_SRC.indexOf("function safe(");
+  const safeEnd = APP_SRC.indexOf("function identitySymbol(");
+  const albumsStart = APP_SRC.indexOf("function getAlbums(");
+  const albumsEnd = APP_SRC.indexOf("function imageList(");
+  const searchStart = APP_SRC.indexOf("function searchable(");
+  const searchEnd = APP_SRC.indexOf("function renderSearch(");
+
+  assert.notEqual(safeStart, -1, "safe() is missing from app.js");
+  assert.notEqual(albumsStart, -1, "getAlbums() is missing from app.js");
+  assert.notEqual(searchStart, -1, "searchable() is missing from app.js");
+  assert.notEqual(searchEnd, -1, "renderSearch() is missing from app.js");
+  assert.ok(safeStart < safeEnd, "safe() block in app.js moved; update this test");
+  assert.ok(albumsStart < albumsEnd, "getAlbums() block in app.js moved; update this test");
+  assert.ok(searchStart < searchEnd, "searchable() block in app.js moved; update this test");
+
+  const sandbox = { data: portfolio };
+  vm.runInNewContext(
+    `${APP_SRC.slice(safeStart, safeEnd)}
+      ${APP_SRC.slice(albumsStart, albumsEnd)}
+      ${APP_SRC.slice(searchStart, searchEnd)}
+      this.safe = safe;
+      this.searchable = searchable;
+      this.searchResultMarkup = searchResultMarkup;`,
     sandbox
   );
   return sandbox;
@@ -170,4 +207,77 @@ test("search indexes the documentation page alongside project routes", () => {
     /title: "Documentation", meta: "Work", text: "Project documentation index", href: "documentation\.html"/
   );
   assert.match(APP_SRC, /href: `\/projects\/\$\{p\.id\}\/`/);
+});
+
+test("project details open as pages, not a documentation dialog", () => {
+  assert.equal(APP_SRC.includes("function openProject("), false);
+  assert.equal(APP_SRC.includes("data-open-project"), false);
+  assert.equal(APP_SRC.includes("project-dialog"), false);
+  assert.match(APP_SRC, /class="project-page-link"/);
+  assert.match(APP_SRC, /View project/);
+});
+
+test("searchable sends live projects to nested URLs and indexes documentation", () => {
+  const portfolio = loadLivePortfolio();
+  const { searchable } = loadSearchHelpers(portfolio);
+  const index = searchable();
+  const docs = index.find((item) => item.href === "documentation.html");
+
+  assert.equal(docs.title, "Documentation");
+  assert.equal(docs.meta, "Work");
+  for (const project of portfolio.projects) {
+    const hit = index.find((item) => item.href === `/projects/${project.id}/` && item.title === project.title);
+    assert.ok(hit, project.id);
+    assert.equal(hit.meta, project.type, project.id);
+  }
+  assert.ok(index.some((item) => item.href === "/projects/iter/" && item.title === "Iter.ai"));
+  assert.ok(index.some((item) => item.href === "/projects/e-donation/" && item.title === "E-Donation"));
+  assert.equal(index.some((item) => /work\.html#project-/.test(item.href)), false);
+  assert.equal(index.some((item) => item.href === "work.html" && item.meta !== "Page"), false);
+});
+
+test("searchResultMarkup escapes copy and keeps project hits on nested URLs", () => {
+  const { searchResultMarkup } = loadSearchHelpers({
+    pages: [["work", "Work", "work.html"]],
+    projects: [
+      {
+        id: 'alpha"><img src=x>',
+        title: 'Safe <title>',
+        type: "<Tool>",
+        summary: 'a & b <c>',
+      },
+    ],
+    research: [],
+    posts: [],
+    logProjects: [{ title: "Logs", type: "Archive", description: "History", href: "javascript:alert(1)" }],
+    casparelLogs: [],
+    artAlbums: [],
+  });
+
+  const html = searchResultMarkup("safe");
+  assert.match(html, /href="\/projects\/alpha&quot;&gt;&lt;img src=x&gt;\//);
+  assert.match(html, /<strong>Safe &lt;title&gt;<\/strong>/);
+  assert.match(html, /a &amp; b &lt;c&gt;/);
+  assert.match(html, /<span>&lt;Tool&gt;<\/span>/);
+  assert.equal(html.includes("<img src=x>"), false);
+  assert.equal(html.includes("work.html#project-"), false);
+
+  const logs = searchResultMarkup("history");
+  assert.match(logs, /href="javascript:alert\(1\)"/);
+  assert.equal(logs.includes("<script>"), false);
+
+  const empty = searchResultMarkup("no-such-result");
+  assert.equal(empty, "");
+});
+
+test("searchResultMarkup is case-insensitive and caps the result list", () => {
+  const { searchResultMarkup } = loadSearchHelpers(loadLivePortfolio());
+  const casparel = searchResultMarkup("CASPAREL");
+  const docs = searchResultMarkup("Project documentation");
+
+  assert.match(casparel, /href="\/projects\/casparel\/"/);
+  assert.match(casparel, /<strong>Casparel<\/strong>/);
+  assert.match(docs, /href="documentation\.html"/);
+  assert.match(docs, /<strong>Documentation<\/strong>/);
+  assert.ok((searchResultMarkup("").match(/<a href="/g) || []).length <= 8);
 });
