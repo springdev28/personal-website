@@ -55,6 +55,9 @@ test("findProject resolves live hyphenated ids and rejects unknown ids", () => {
   assert.equal(findProject("missing"), undefined);
   assert.equal(findProject("CASPAREL"), undefined);
   assert.equal(findProject("casparel/"), undefined);
+  assert.equal(findProject(""), undefined);
+  assert.equal(findProject(undefined), undefined);
+  assert.equal(findProject(null), undefined);
 });
 
 test("renderWork links each project to its dedicated page instead of inlining docs", () => {
@@ -326,7 +329,19 @@ test("every live project id is a unique slug the /projects/:id/ route can match"
     assert.match(project.id, slug, project.id);
     assert.equal(PROJECT_IDS.includes(project.id), true, project.id);
     assert.equal(Array.isArray(project.documentation), true, project.id);
+    assert.equal(Array.isArray(project.tags), true, project.id);
+    assert.ok(project.documentation.length, `${project.id} has no documentation`);
     assert.ok(findProject(project.id), project.id);
+    if (project.href) {
+      assert.match(project.href, /^https:\/\//, project.id);
+    }
+    for (const ref of project.documentationLinks || []) {
+      assert.match(
+        ref.href,
+        /^(https:\/\/|\/|[A-Za-z0-9][\w./-]*\.html$)/,
+        `${project.id}:${ref.label}`
+      );
+    }
   }
 });
 
@@ -459,6 +474,50 @@ test("live documentation links keep internal logs on-site and mark off-site guid
     noktava,
     /href="https:\/\/devoted-darkseagreen-snake-20\.hostingersite\.com\/guide" target="_blank" rel="noopener noreferrer">Noktava user guide<\/a>/
   );
+});
+
+test("documentationLinks only mark http(s) and mailto as external", () => {
+  const html = renderProject({
+    id: "alpha",
+    title: "Alpha",
+    type: "Tool",
+    year: "2026",
+    documentationLinks: [
+      { label: "Guide", href: "https://example.com/guide" },
+      { label: "Mail", href: "mailto:a@b.c" },
+      { label: "Log", href: "/casparel-logs.html" },
+      { label: "Proto", href: "//evil.example/path" },
+      { label: "Script", href: "javascript:alert(1)" },
+    ],
+  });
+
+  assert.match(
+    html,
+    /href="https:\/\/example\.com\/guide" target="_blank" rel="noopener noreferrer">Guide<\/a>/
+  );
+  assert.match(html, /href="mailto:a@b\.c" target="_blank" rel="noopener noreferrer">Mail<\/a>/);
+  assert.match(html, /href="\/casparel-logs.html">Log<\/a>/);
+  assert.equal(html.includes('href="/casparel-logs.html" target="_blank"'), false);
+  assert.match(html, /href="\/\/evil\.example\/path">Proto<\/a>/);
+  assert.equal(html.includes('href="//evil.example/path" target="_blank"'), false);
+  assert.match(html, /href="javascript:alert\(1\)">Script<\/a>/);
+  assert.equal(html.includes('href="javascript:alert(1)" target="_blank"'), false);
+});
+
+test("every live documentation link prerenders with the matching rel", () => {
+  for (const project of loadLiveProjects()) {
+    const html = renderProject(project);
+    for (const ref of project.documentationLinks || []) {
+      const href = esc(ref.href);
+      const label = esc(ref.label);
+      assert.equal(html.includes(`href="${href}">${label}</a>`) || html.includes(`href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`), true, `${project.id}:${ref.label}`);
+      if (/^(https?:|mailto:)/i.test(ref.href)) {
+        assert.equal(html.includes(`href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>`), true, `${project.id}:${ref.label}:external`);
+      } else {
+        assert.equal(html.includes(`href="${href}" target="_blank"`), false, `${project.id}:${ref.label}:internal`);
+      }
+    }
+  }
 });
 
 test("prerendered logs send Iter and E-Donation to project pages, not work hashes", () => {

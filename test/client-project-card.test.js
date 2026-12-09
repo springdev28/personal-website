@@ -78,6 +78,17 @@ test("project and documentation pages keep the prerendered body instead of rende
   assert.ok(map, "renderPage dispatch map is missing");
   assert.equal(map[1].includes("project:"), false);
   assert.equal(map[1].includes("documentation:"), false);
+  assert.equal(/\bfunction renderProject\b/.test(APP_SRC), false);
+  assert.equal(/\bfunction renderDocumentation\b/.test(APP_SRC), false);
+});
+
+test("stale work hashes only scroll to the card and do not reopen a project dialog", () => {
+  assert.match(
+    APP_SRC,
+    /if \(page === "work" && location\.hash\.startsWith\("#project-"\)\) \{\s*document\.getElementById\(location\.hash\.slice\(1\)\)\?\.scrollIntoView\(\);/
+  );
+  assert.equal(APP_SRC.includes("function openProject("), false);
+  assert.equal(APP_SRC.includes("location.hash.replace"), false);
 });
 
 test("search results send visitors to /projects/:id/ rather than work hashes", () => {
@@ -139,11 +150,35 @@ test("projectCard omits Visit site when href is missing or empty", () => {
     tags: [],
     href: "",
   });
+  const visit = projectCard({
+    id: "gamma",
+    title: "Gamma",
+    type: "Tool",
+    year: "2026",
+    category: "Tools",
+    summary: "A summary.",
+    tags: [],
+    href: "https://gamma.example",
+  });
 
   assert.match(withoutHref, /href="\/projects\/alpha\/"/);
   assert.equal(withoutHref.includes("Visit site"), false);
   assert.match(emptyHref, /href="\/projects\/beta\/"/);
   assert.equal(emptyHref.includes("Visit site"), false);
+  assert.match(
+    visit,
+    /href="https:\/\/gamma\.example" target="_blank" rel="noopener noreferrer" aria-label="Visit Gamma"/
+  );
+});
+
+test("tags escapes every item used on project cards", () => {
+  const { tags } = loadClientHelpers();
+  const html = tags(['<img src=x onerror=alert(1)>', 'a & b', '"quoted"']);
+
+  assert.equal(html.includes("<img"), false);
+  assert.match(html, /<span class="tag">&lt;img src=x onerror=alert\(1\)&gt;<\/span>/);
+  assert.match(html, /a &amp; b/);
+  assert.match(html, /&quot;quoted&quot;/);
 });
 
 test("mediaAttrs emits logo CSS custom properties and the is-logo class", () => {
@@ -207,6 +242,8 @@ test("search indexes the documentation page alongside project routes", () => {
     /title: "Documentation", meta: "Work", text: "Project documentation index", href: "documentation\.html"/
   );
   assert.match(APP_SRC, /href: `\/projects\/\$\{p\.id\}\/`/);
+  assert.match(APP_SRC, /class="button documentation-link" href="documentation\.html"/);
+  assert.match(APP_SRC, /data-filter="\$\{safe\(cat\)\}"/);
 });
 
 test("project details open as pages, not a documentation dialog", () => {

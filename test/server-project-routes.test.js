@@ -7,7 +7,7 @@ const http = require("http");
 const path = require("path");
 const vm = require("vm");
 const { server } = require("../server");
-const { findProject } = require("../prerender");
+const { contentStamp, findProject } = require("../prerender");
 
 let port;
 
@@ -120,6 +120,10 @@ test("www hosts redirect to the apex and path traversal is forbidden", async () 
   assert.equal(www.status, 301);
   assert.equal(www.headers.location, "https://baharyuksel.dev/projects/casparel/");
 
+  const unsashed = await request("/projects/casparel", { host: "www.baharyuksel.dev" });
+  assert.equal(unsashed.status, 301);
+  assert.equal(unsashed.headers.location, "https://baharyuksel.dev/projects/casparel");
+
   const traversal = await request("/../package.json");
   assert.equal(traversal.status, 403);
   assert.equal(traversal.body, "Forbidden");
@@ -210,6 +214,27 @@ test("project ETags are per-id and revalidate to 304", async () => {
   const cached = await request("/projects/casparel/", { "if-none-match": casparel.headers.etag });
   assert.equal(cached.status, 304);
   assert.equal(cached.body, "");
+
+  const stale = await request("/projects/casparel/", { "if-none-match": iter.headers.etag });
+  assert.equal(stale.status, 200);
+  assert.match(stale.body, /<h1>Casparel<\/h1>/);
+});
+
+test("HTML ETags include the content.js stamp so project pages revalidate after copy edits", async () => {
+  const stamp = contentStamp();
+  const stampRe = new RegExp(stamp.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const page = await request("/projects/casparel/");
+  const docs = await request("/documentation");
+  const script = await request("/app.js");
+  const sitemap = await request("/sitemap.xml");
+
+  assert.equal(page.status, 200);
+  assert.equal(docs.status, 200);
+  assert.equal(script.status, 200);
+  assert.match(page.headers.etag, stampRe);
+  assert.match(docs.headers.etag, stampRe);
+  assert.equal(script.headers.etag.includes(stamp), false);
+  assert.equal(sitemap.headers.etag.includes(stamp), false);
 });
 
 test("projects without a visit URL still prerender and omit the button", async () => {
@@ -256,6 +281,14 @@ test("percent-encoded hyphens still resolve a live project slug", async () => {
   assert.equal(res.status, 200);
   assert.match(res.body, /<h1>Phantom OS<\/h1>/);
   assert.match(res.body, /canonical" href="https:\/\/baharyuksel\.dev\/projects\/phantom-os\/"/);
+  assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
+});
+
+test("percent-encoded letters still resolve a live project slug", async () => {
+  const res = await request("/projects/%63asparel/");
+  assert.equal(res.status, 200);
+  assert.match(res.body, /<h1>Casparel<\/h1>/);
+  assert.match(res.body, /canonical" href="https:\/\/baharyuksel\.dev\/projects\/casparel\/"/);
   assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
 });
 
@@ -333,5 +366,37 @@ test("project paths with a file extension are 404s, not project shells", async (
     assert.equal(res.body.includes("<h1>Casparel</h1>"), false, path);
     assert.equal(res.body.includes('data-page="project"'), false, path);
   }
+});
+
+test("a trailing slash on /documentation does not invent a docs index", async () => {
+  const res = await request("/documentation/");
+  assert.equal(res.status, 404);
+  assert.match(res.body, /Page not found/);
+  assert.match(res.body, /name="robots" content="noindex"/);
+  assert.equal(res.body.includes("<h1>Project documentation</h1>"), false);
+  assert.equal(res.body.includes('data-page="documentation"'), false);
+  assert.equal(res.body.includes("__PROJECT_TITLE__"), false);
+});
+
+test("sitemap and robots advertise every live project URL as crawlable XML/text", async () => {
+  const sitemap = await request("/sitemap.xml");
+  const robots = await request("/robots.txt");
+
+  assert.equal(sitemap.status, 200);
+  assert.match(sitemap.headers["content-type"], /xml/);
+  assert.equal(sitemap.headers["cache-control"], "no-cache");
+  assert.match(sitemap.body, /https:\/\/baharyuksel\.dev\/documentation\.html/);
+  for (const project of loadLiveProjects()) {
+    assert.match(
+      sitemap.body,
+      new RegExp(`https://baharyuksel\\.dev/projects/${project.id}/`),
+      project.id
+    );
+  }
+
+  assert.equal(robots.status, 200);
+  assert.match(robots.headers["content-type"], /text\/plain/);
+  assert.match(robots.body, /Sitemap: https:\/\/baharyuksel\.dev\/sitemap\.xml/);
+  assert.match(robots.body, /Allow: \//);
 });
 
